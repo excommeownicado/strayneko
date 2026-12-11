@@ -24,6 +24,7 @@ All notable changes to this project are documented here.
 * Fixed release archive installation.
 * Fixed bed window being used before its creation was checked.
 * Fixed tests being silently disabled in release builds.
+* Fixed bed dragging being limited to the animation frame rate.
 
 ### Improved
 
@@ -46,6 +47,7 @@ All notable changes to this project are documented here.
 * Improved monitor geometry handling.
 * Improved configuration validation.
 * Improved target and movement handling.
+* Replaced the SIGALRM-based loop with `poll()` and a monotonic clock.
 
 ## [1.0.1]
 

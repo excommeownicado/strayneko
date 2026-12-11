@@ -7,16 +7,6 @@
 #define STRAYNEKO_VERSION "unknown"
 #endif
 
-static void
-NullFunction(int signum)
-{
-    (void)signum;
-    /* No operation. */
-#if defined(SYSV) || defined(SVR4)
-    signal(SIGALRM, NullFunction);
-#endif
-}
-
 static int
 NekoErrorHandler(Display *dpy, XErrorEvent *err)
 {
@@ -244,7 +234,6 @@ main(int argc, char *argv[])
 
     InitScreen(theDisplayName);
 
-    signal(SIGALRM, NullFunction);
     signal(SIGINT, CleanupHandler);
     signal(SIGTERM, CleanupHandler);
     signal(SIGQUIT, CleanupHandler);

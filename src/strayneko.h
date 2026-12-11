@@ -224,7 +224,6 @@ void PlaceBedOnMonitor(void);
 void InitScreen(char *DisplayName);
 void Cleanup(void);
 void CleanupHandler(int signum);
-void Interval(void);
 Bool LoadBedPosition(void);
 void SaveBedPosition(void);
 void TickCount(void);

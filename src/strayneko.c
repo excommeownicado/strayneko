@@ -1,6 +1,7 @@
 #include "strayneko.h"
 
 #include <stdarg.h>
+#include <poll.h>
 
 const char *ClassName = "Strayneko";
 char *ProgramName;
@@ -227,15 +228,6 @@ ClampTarget(void)
 
         Neko.target_x = bounds.min_x;
         Neko.target_y = bounds.min_y;
-    }
-}
-
-void
-Interval(void)
-{
-    pause();
-    if (Neko.raise_window_delay > 0) {
-        Neko.raise_window_delay--;
     }
 }
 
@@ -722,14 +714,61 @@ NekoThinkDraw(void)
         SetNekoState(NEKO_STOP);
         break;
     }
+}
 
-    Interval();
+/* Monotonic time in microseconds; unaffected by clock changes. */
+static long long
+NowUs(void)
+{
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (long long)ts.tv_sec * 1000000LL + ts.tv_nsec / 1000;
+}
+
+/* Waits until deadline_us, handling X events as they arrive so that
+ *  dragging the bed is not limited to the animation frame rate.
+ *  Returns False if the program should quit. */
+static Bool
+WaitForNextTick(long long deadline_us)
+{
+    struct pollfd pfd;
+
+    pfd.fd = ConnectionNumber(theDisplay);
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+
+    for (;;) {
+        long long remaining_us;
+        int timeout_ms;
+
+        if (!ProcessEvent()) {
+            return False;
+        }
+
+        if (TerminationRequested) {
+            return True;
+        }
+
+        remaining_us = deadline_us - NowUs();
+        if (remaining_us <= 0) {
+            return True;
+        }
+
+        timeout_ms = (int)((remaining_us + 999) / 1000);
+
+        /* EINTR just means a signal (e.g. Ctrl+C) arrived: loop again. */
+        if (poll(&pfd, 1, timeout_ms) < 0 && errno != EINTR) {
+            perror("poll");
+            exit(1);
+        }
+    }
 }
 
 void
 ProcessNeko(void)
 {
-    struct itimerval Value;
+    long long next_tick_us;
 
     PickRandomTarget();
 
@@ -755,20 +794,27 @@ ProcessNeko(void)
         SetNekoState(NEKO_STOP);
     }
 
-    timerclear(&Value.it_interval);
-    timerclear(&Value.it_value);
+    next_tick_us = NowUs();
 
-    Value.it_interval.tv_sec = Config.interval_time / 1000000L;
-    Value.it_interval.tv_usec = Config.interval_time % 1000000L;
-    Value.it_value.tv_sec = Value.it_interval.tv_sec;
-    Value.it_value.tv_usec = Value.it_interval.tv_usec;
+    while (!TerminationRequested) {
+        long long now_us;
 
-    if (setitimer(ITIMER_REAL, &Value, 0) != 0) {
-        perror("setitimer");
-        exit(1);
-    }
-
-    do {
         NekoThinkDraw();
-    } while (!TerminationRequested && ProcessEvent());
+
+        if (Neko.raise_window_delay > 0) {
+            Neko.raise_window_delay--;
+        }
+
+        next_tick_us += Config.interval_time;
+
+        /* After a suspend or a long stall, don't try to catch up. */
+        now_us = NowUs();
+        if (next_tick_us < now_us) {
+            next_tick_us = now_us;
+        }
+
+        if (!WaitForNextTick(next_tick_us)) {
+            break;
+        }
+    }
 }
