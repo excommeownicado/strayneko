@@ -15,6 +15,37 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Extract version
+        run: |
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Check version matches CMakeLists.txt
+        run: |
+          if ! grep -qF "VERSION ${VERSION} LANGUAGES" CMakeLists.txt; then
+            echo "Tag ${GITHUB_REF_NAME} does not match the version in CMakeLists.txt" >&2
+            exit 1
+          fi
+
+      - name: Validate scripts
+        run: |
+          bash -n install.sh
+          bash -n uninstall.sh
+
+      - name: Extract changelog
+        run: |
+          awk -v v="$VERSION" '
+            /^## / {
+              if (found) exit
+              if ($0 == "## [" v "]" || $0 == "## " v) found = 1
+              next
+            }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "No CHANGELOG entry found for version ${VERSION}" >&2
+            exit 1
+          fi
+
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -22,72 +53,40 @@ jobs:
             build-essential cmake libx11-dev libxrandr-dev libxext-dev
 
       - name: Configure
-        run: |
-          cmake -B build \
-            -DCMAKE_BUILD_TYPE=Release
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
-        run: |
-          cmake --build build --parallel
-
-      - name: Install package
-        run: |
-          cmake --install build \
-            --prefix "$PWD/release"
-
-      - name: Copy license and installer
-        run: |
-          cp LICENSE release/
-          cp install.sh release/
-          cp uninstall.sh release/
+        run: cmake --build build --parallel
 
       - name: Create archive
         run: |
-          tar -czf \
-            strayneko-${GITHUB_REF_NAME}-linux.tar.gz \
-            -C release .
+          STAGE="strayneko-${VERSION}-linux"
+          cmake --install build --prefix "$PWD/$STAGE"
+          strip "$STAGE/bin/strayneko"
+          cp LICENSE install.sh uninstall.sh "$STAGE/"
+          tar -czf "$STAGE.tar.gz" "$STAGE"
+          sha256sum "$STAGE.tar.gz" > "$STAGE.tar.gz.sha256"
 
-      - name: Validate archive
+      - name: Test install from archive
         run: |
-          tar -tzf strayneko-${GITHUB_REF_NAME}.tar.gz
+          tmp="$(mktemp -d)"
+          tar -xzf "strayneko-${VERSION}-linux.tar.gz" -C "$tmp"
+          "$tmp/strayneko-${VERSION}-linux/install.sh" \
+            --prefix /usr --destdir "$tmp/root"
+          test -x "$tmp/root/usr/bin/strayneko"
+          "$tmp/root/usr/bin/strayneko" --help
+          "$tmp/root/usr/bin/strayneko-uninstall" \
+            --prefix /usr --destdir "$tmp/root"
+          test ! -e "$tmp/root/usr/bin/strayneko"
 
-      - name: Validate scripts
-        run: |
-          bash -n install.sh
-          bash -n uninstall.sh
-
-      - name: Extract version
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-
-      - name: Extract changelog
-        run: |
-          awk -v version="$VERSION" '
-            $0 ~ "^## " version "$" {
-              found=1
-              next
-            }
-            found && $0 ~ "^## " {
-              exit
-            }
-            found {
-              print
-            }
-          ' CHANGELOG.md > release-notes.md
-
-      - name: Create archive
-        run: |
-          tar -czf \
-            "strayneko-${VERSION}-linux.tar.gz" \
-            -C release .
-
-      - name: Create GitHub Release and upload artifact
+      - name: Create GitHub Release and upload artifacts
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: strayneko ${{ env.VERSION }}
           body_path: release-notes.md
-          files: strayneko-${{ env.VERSION }}-linux.tar.gz
+          files: |
+            strayneko-${{ env.VERSION }}-linux.tar.gz
+            strayneko-${{ env.VERSION }}-linux.tar.gz.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

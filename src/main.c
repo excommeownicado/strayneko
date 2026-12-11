@@ -33,6 +33,7 @@ static char *message[] = {
     "--monitor <number>\t: neko appears on specified monitor",
     "--fg <color>\t\t: foreground color",
     "--bg <color>\t\t: background color",
+    "--noshape\t\t: disable the X11 SHAPE extension",
     "--speed <dots>",
     "--time <microseconds>",
     "--min-wait <seconds>\t: set minimum idle time between walks (default: 20)",

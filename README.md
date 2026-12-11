@@ -32,9 +32,11 @@ Originally created for personal use, but shared in case someone else finds it us
 
 ### From a release (recommended)
 
-Download the [latest release](https://github.com/excommeownicado/strayneko/releases/latest), extract the archive, and run:
+Download the [latest release](https://github.com/excommeownicado/strayneko/releases/latest), extract the archive, and run the installer:
 
 ```bash
+tar -xzf strayneko-*-linux.tar.gz
+cd strayneko-*-linux
 ./install.sh
 ```
 
@@ -96,6 +98,7 @@ Available command-line options:
 * `--speed` – sets neko's movement speed
 * `--time` – sets the interval between animation frames
 * `--monitor` – restricts neko to a specified monitor
+- `--noshape` – disables the X11 SHAPE extension (neko is drawn in a rectangular window)
 
 <details>
   

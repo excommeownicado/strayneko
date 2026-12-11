@@ -4,17 +4,13 @@ set -euo pipefail
 PREFIX=/usr
 PREFIX_SET=false
 DESTDIR=
-ICON_DIR=share/icons/hicolor/scalable/apps
-DESKTOP_DIR=share/applications
-MAN_DIR=share/man/man6
-BINARY_NAME=strayneko
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
   cat <<EOF
 Usage: $0 [--prefix PREFIX] [--destdir DESTDIR]
 
-Installs the release-ready strayneko binary, desktop launcher, icon, and man page.
+Installs strayneko from an extracted release archive.
 
 Options:
   --prefix PREFIX   Installation prefix (default: /usr; without root falls back to ~/.local)
@@ -23,22 +19,12 @@ Options:
 EOF
 }
 
-find_existing() {
-  for path in "$@"; do
-    [[ -f "$path" ]] && {
-      printf '%s\n' "$path"
-      return 0
-    }
-  done
-  return 1
-}
-
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --prefix)
       if [[ $# -lt 2 ]]; then
-          echo "Error: --prefix requires a value." >&2
-          exit 1
+        echo "Error: --prefix requires a value." >&2
+        exit 1
       fi
       PREFIX="$2"
       PREFIX_SET=true
@@ -46,8 +32,8 @@ while [[ $# -gt 0 ]]; do
       ;;
     --destdir)
       if [[ $# -lt 2 ]]; then
-          echo "Error: --destdir requires a value." >&2
-          exit 1
+        echo "Error: --destdir requires a value." >&2
+        exit 1
       fi
       DESTDIR="$2"
       shift 2
@@ -71,92 +57,42 @@ elif [[ $EUID -ne 0 && $PREFIX == "/usr" ]]; then
   echo "Warning: not running as root; installing to $PREFIX may fail unless you have write access." >&2
 fi
 
-install_bin() {
-  local src
-  src=$(find_existing \
-    "$SCRIPT_DIR/$BINARY_NAME" \
-    "$SCRIPT_DIR/build/src/$BINARY_NAME" \
-    "$SCRIPT_DIR/build/$BINARY_NAME" \
-    "$SCRIPT_DIR/build/bin/$BINARY_NAME") || {
-      echo "Error: Binary not found." >&2
-      echo "Looked in:" >&2
-      echo "  $SCRIPT_DIR/$BINARY_NAME" >&2
-      echo "  $SCRIPT_DIR/build/src/$BINARY_NAME" >&2
-      echo "  $SCRIPT_DIR/build/$BINARY_NAME" >&2
-      echo "If you are using the source repository, build it first with:"
-      echo "  cmake -B build"
-      echo "  cmake --build build"
-      exit 1
-    }
+# Copies "$SCRIPT_DIR/<path>" to "$DESTDIR$PREFIX/<path>" with the given mode.
+install_file() {
+  local mode="$1"
+  local path="$2"
 
-  local dst="$DESTDIR${PREFIX}/bin/$BINARY_NAME"
-
-  install -Dm755 "$src" "$dst"
-}
-
-install_desktop() {
-  local src
-  src=$(find_existing \
-    "$SCRIPT_DIR/resources/desktop/strayneko.desktop" \
-    "$SCRIPT_DIR/desktop/strayneko.desktop") || {
-      echo "Error: Desktop entry not found." >&2
-      exit 1
-    }
-
-  local dst="$DESTDIR${PREFIX}/${DESKTOP_DIR}/strayneko.desktop"
-
-  install -Dm644 "$src" "$dst"
-
-  sed -i "s|^Exec=.*|Exec=$PREFIX/bin/$BINARY_NAME|" "$dst"
-}
-
-install_icon() {
-  local src
-  src=$(find_existing \
-    "$SCRIPT_DIR/resources/desktop/strayneko.svg" \
-    "$SCRIPT_DIR/desktop/strayneko.svg") || {
-      echo "Error: Icon not found." >&2
-      exit 1
-    }
-
-  local dst="$DESTDIR${PREFIX}/${ICON_DIR}/strayneko.svg"
-
-  install -Dm644 "$src" "$dst"
-}
-
-install_man() {
-  local src
-  src=$(find_existing \
-    "$SCRIPT_DIR/docs/strayneko.6" \
-    "$SCRIPT_DIR/strayneko.6") || {
-    echo "Error: Man page not found." >&2
+  if [[ ! -f "$SCRIPT_DIR/$path" ]]; then
+    echo "Error: $path not found." >&2
+    echo "Run install.sh from an extracted release archive." >&2
     exit 1
-  }
+  fi
 
-  local dst="$DESTDIR${PREFIX}/${MAN_DIR}/strayneko.6"
-
-  install -Dm644 "$src" "$dst"
+  install -Dm"$mode" "$SCRIPT_DIR/$path" "$DESTDIR$PREFIX/$path"
 }
 
-install_uninstaller() {
-  local src
-  src=$(find_existing \
-    "$SCRIPT_DIR/uninstall.sh" \
-    "$SCRIPT_DIR/scripts/uninstall.sh") || {
-    echo "Error: Uninstaller not found." >&2
-    exit 1
-  }
+install_file 755 bin/strayneko
+install_file 644 share/applications/strayneko.desktop
+install_file 644 share/icons/hicolor/scalable/apps/strayneko.svg
+install_file 644 share/man/man6/strayneko.6
 
-  local dst="$DESTDIR${PREFIX}/bin/strayneko-uninstall"
+sed -i "s|^Exec=.*|Exec=$PREFIX/bin/strayneko|" \
+  "$DESTDIR$PREFIX/share/applications/strayneko.desktop"
 
-  install -Dm755 "$src" "$dst"
-}
+if [[ ! -f "$SCRIPT_DIR/uninstall.sh" ]]; then
+  echo "Error: uninstall.sh not found." >&2
+  exit 1
+fi
+install -Dm755 "$SCRIPT_DIR/uninstall.sh" "$DESTDIR$PREFIX/bin/strayneko-uninstall"
 
-install_bin
-install_desktop
-install_icon
-install_man
-install_uninstaller
+if [[ -z "$DESTDIR" ]]; then
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$PREFIX/share/applications" >/dev/null 2>&1 || true
+  fi
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q "$PREFIX/share/icons/hicolor" >/dev/null 2>&1 || true
+  fi
+fi
 
 echo
 echo "Strayneko has been installed successfully."

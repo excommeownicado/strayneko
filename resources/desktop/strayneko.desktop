@@ -1,15 +1,11 @@
 [Desktop Entry]
-Categories=Game;
+Version=1.0
+Type=Application
+Name=strayneko
 Comment=A cat that wanders around your screen
 Exec=strayneko
 Icon=strayneko
-Name=strayneko
-NoDisplay=false
-Path=
-PrefersNonDefaultGPU=false
-StartupNotify=true
 Terminal=false
-TerminalOptions=
-Type=Application
-X-KDE-SubstituteUID=false
-X-KDE-Username=
+StartupNotify=false
+Categories=Game;Amusement;
+Keywords=neko;cat;pet;oneko;

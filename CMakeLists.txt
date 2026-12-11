@@ -12,13 +12,6 @@ set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Debug Release RelWithDebInf
 
 option(ENABLE_DEBUG "Enable debug logging support" OFF)
 
-if(NOT CMAKE_C_FLAGS_DEBUG)
-    set(CMAKE_C_FLAGS_DEBUG "-g")
-endif()
-if(NOT CMAKE_C_FLAGS_RELEASE)
-    set(CMAKE_C_FLAGS_RELEASE "-O3")
-endif()
-
 include(GNUInstallDirs)
 
 find_package(X11 REQUIRED)
