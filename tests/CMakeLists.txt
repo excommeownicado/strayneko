@@ -1,13 +1,21 @@
-add_executable(test_parser
+# Registers one test executable. assert() must stay active in every
+# build type, so NDEBUG is explicitly undefined.
+function(add_neko_test name)
+    add_executable(${name} ${ARGN})
+    target_include_directories(${name} PRIVATE
+        ${PROJECT_SOURCE_DIR}/src
+    )
+    target_compile_options(${name} PRIVATE -UNDEBUG)
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+add_neko_test(test_parser
     test_parser.c
-    ../src/parser.c
+    ${PROJECT_SOURCE_DIR}/src/parser.c
 )
 
-target_include_directories(test_parser PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/../src
+add_neko_test(test_geometry
+    test_geometry.c
+    ${PROJECT_SOURCE_DIR}/src/geometry.c
 )
-
-add_test(
-    NAME parser
-    COMMAND test_parser
-)
+target_link_libraries(test_geometry PRIVATE X11::X11 X11::Xrandr X11::Xext)

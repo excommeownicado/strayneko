@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+### Added
+
+* Added the `--version` option.
+* Added tests for monitor geometry and more parser tests.
+
+### Changed
+
+* Tests now run in every CI build, including with sanitizers.
+
 ### Fixed
 
 * Fixed possible integer overflow in configuration option values.
@@ -14,6 +23,7 @@ All notable changes to this project are documented here.
 * Fixed neko intercepting mouse clicks; clicks now pass through.
 * Fixed release archive installation.
 * Fixed bed window being used before its creation was checked.
+* Fixed tests being silently disabled in release builds.
 
 ### Improved
 

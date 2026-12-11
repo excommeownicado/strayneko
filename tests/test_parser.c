@@ -10,6 +10,7 @@ main(void)
     long value;
     double number;
 
+    /* integers */
     assert(ParseLongOption("123", 0, &value));
     assert(value == 123);
 
@@ -19,12 +20,28 @@ main(void)
     assert(!ParseLongOption("-1", 0, &value));
     assert(!ParseLongOption("abc", 0, &value));
     assert(!ParseLongOption("", 0, &value));
+    assert(!ParseLongOption("12abc", 0, &value));
+    assert(!ParseLongOption("5 ", 0, &value));
+    assert(!ParseLongOption("99999999999999999999", 0, &value));
 
+    assert(!ParseLongOption("0", 1, &value));
+    assert(ParseLongOption("1", 1, &value));
+    assert(value == 1);
+
+    /* floating point */
     assert(ParseDoubleOption("1.5", 0.0, &number));
     assert(number == 1.5);
 
+    assert(ParseDoubleOption("0", 0.0, &number));
+    assert(number == 0.0);
+
     assert(!ParseDoubleOption("-1.5", 0.0, &number));
     assert(!ParseDoubleOption("abc", 0.0, &number));
+    assert(!ParseDoubleOption("", 0.0, &number));
+    assert(!ParseDoubleOption("1.5x", 0.0, &number));
+    assert(!ParseDoubleOption("inf", 0.0, &number));
+    assert(!ParseDoubleOption("nan", 0.0, &number));
+    assert(!ParseDoubleOption("1e999", 0.0, &number));
 
     printf("parser tests passed\n");
 

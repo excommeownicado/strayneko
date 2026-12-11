@@ -15,16 +15,12 @@ option(ENABLE_DEBUG "Enable debug logging support" OFF)
 include(GNUInstallDirs)
 
 find_package(X11 REQUIRED)
-find_library(XRANDR_LIBRARY NAMES Xrandr)
-find_library(XEXT_LIBRARY NAMES Xext)
 
-if(NOT XRANDR_LIBRARY)
-    message(FATAL_ERROR "Could not find Xrandr library")
-endif()
-
-if(NOT XEXT_LIBRARY)
-    message(FATAL_ERROR "Could not find Xext library")
-endif()
+foreach(lib Xrandr Xext)
+    if(NOT TARGET X11::${lib})
+        message(FATAL_ERROR "Could not find the X11 ${lib} library (install libx${lib}-dev)")
+    endif()
+endforeach()
 
 option(ENABLE_TESTS "Build tests" OFF)
 

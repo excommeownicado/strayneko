@@ -3,6 +3,10 @@
 #include <signal.h>
 #include <time.h>
 
+#ifndef STRAYNEKO_VERSION
+#define STRAYNEKO_VERSION "unknown"
+#endif
+
 static void
 NullFunction(int signum)
 {
@@ -39,6 +43,7 @@ static char *message[] = {
     "--min-wait <seconds>\t: set minimum idle time between walks (default: 20)",
     "--max-wait <seconds>\t: set maximum idle time between walks (default: 150)",
     "--bed\t\t\t: show a draggable bed",
+    "--version\t\t: print version and exit",
 #ifdef ENABLE_DEBUG
     "--debug\t\t: enable debug log output to stderr",
     "--force-target <x,y>\t: force neko to go to the specified coordinates",
@@ -71,6 +76,10 @@ GetArguments(int argc, char *argv[], char *theDisplayName)
         if (strcmp(argv[ArgCounter], "--help") == 0 ||
             strcmp(argv[ArgCounter], "-h") == 0) {
             Usage();
+            exit(0);
+
+        } else if (strcmp(argv[ArgCounter], "--version") == 0) {
+            printf("strayneko %s\n", STRAYNEKO_VERSION);
             exit(0);
 
         } else if (strcmp(argv[ArgCounter], "--monitor") == 0) {

@@ -11,12 +11,12 @@ add_executable(strayneko
 target_include_directories(strayneko PRIVATE
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/resources
-    ${X11_INCLUDE_DIR}
 )
 
 target_compile_definitions(strayneko PRIVATE
     _DEFAULT_SOURCE
     SHAPE
+    STRAYNEKO_VERSION="${PROJECT_VERSION}"
 )
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR ENABLE_DEBUG)
@@ -32,9 +32,9 @@ target_compile_options(strayneko PRIVATE
 )
 
 target_link_libraries(strayneko PRIVATE
-    ${X11_LIBRARIES}
-    ${XRANDR_LIBRARY}
-    ${XEXT_LIBRARY}
+    X11::X11
+    X11::Xrandr
+    X11::Xext
     m
 )
 

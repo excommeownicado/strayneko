@@ -8,7 +8,24 @@ on:
 
 jobs:
   build:
+    name: build (${{ matrix.name }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: debug
+            args: -DCMAKE_BUILD_TYPE=Debug -DENABLE_DEBUG=ON
+          - name: release
+            args: -DCMAKE_BUILD_TYPE=Release
+          - name: sanitizers
+            args: >-
+              -DCMAKE_BUILD_TYPE=Debug
+              -DENABLE_DEBUG=ON
+              -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+              -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+          - name: warnings-as-errors
+            args: -DCMAKE_BUILD_TYPE=Debug -DENABLE_DEBUG=ON -DCMAKE_C_FLAGS=-Werror
 
     steps:
       - name: Checkout
@@ -17,86 +34,45 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            build-essential \
-            cmake \
-            libx11-dev \
-            libxext-dev \
-            libxrandr-dev \
-            shellcheck
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake libx11-dev libxext-dev libxrandr-dev
 
       - name: Configure
-        run: |
-          cmake -B build \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DENABLE_DEBUG=ON
+        run: cmake -B build -DENABLE_TESTS=ON ${{ matrix.args }}
 
       - name: Build
-        run: |
-          cmake --build build --parallel
-  release:
-    runs-on: ubuntu-latest
+        run: cmake --build build --parallel
 
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  cppcheck:
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Install cppcheck
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            build-essential \
-            cmake \
-            libx11-dev \
-            libxext-dev \
-            libxrandr-dev \
-            shellcheck
+          sudo apt-get install -y cppcheck
 
-      - name: Configure
+      - name: Run cppcheck
         run: |
-          cmake -B build \
-            -DCMAKE_BUILD_TYPE=Release
+          cppcheck --error-exitcode=1 --enable=warning,portability \
+            --inline-suppr --suppress=missingIncludeSystem \
+            -I src -DSHAPE -DENABLE_DEBUG src tests
 
-      - name: Build
-        run: |
-          cmake --build build --parallel
-  sanitizers:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential \
-            cmake \
-            libx11-dev \
-            libxext-dev \
-            libxrandr-dev \
-            shellcheck
-
-      - name: Configure
-        run: |
-          cmake -B build \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
-            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
-
-      - name: Build
-        run: |
-          cmake --build build --parallel
   shell:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install desktop-file-utils
-        run: sudo apt-get update && sudo apt-get install -y desktop-file-utils
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y desktop-file-utils
 
       - name: ShellCheck
         run: |
@@ -105,35 +81,3 @@ jobs:
 
       - name: Validate desktop entry
         run: desktop-file-validate resources/desktop/strayneko.desktop
-
-  tests:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential \
-            cmake \
-            libx11-dev \
-            libxext-dev \
-            libxrandr-dev \
-            shellcheck
-
-      - name: Configure tests
-        run: |
-          cmake -B build-tests \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DENABLE_TESTS=ON
-
-      - name: Build tests
-        run: |
-          cmake --build build-tests --parallel
-
-      - name: Run tests
-        run: |
-          ctest --test-dir build-tests --output-on-failure
