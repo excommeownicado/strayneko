@@ -459,11 +459,42 @@ PickNearbyTarget(int radius)
     DebugLog("PickNearbyTarget: fallback target=(%d,%d)\n", Neko.target_x, Neko.target_y);
 }
 
+static long long
+ComputeIdleDelay(void)
+{
+    long long delay =
+        Config.min_wait + rand() % (Config.max_wait - Config.min_wait + 1);
+
+    if (Bed.going_to_bed) {
+        delay *= 2;
+    }
+
+    if (Neko.zoomies) {
+        delay = 1 + rand() % 3;
+    }
+
+    return delay;
+}
+
+static void
+StartWaiting(void)
+{
+    Neko.waiting = 1;
+    Neko.next_move_time = time(NULL) + ComputeIdleDelay();
+    Neko.move_dx = 0;
+    Neko.move_dy = 0;
+
+    if (Neko.state != NEKO_STOP) {
+        SetNekoState(NEKO_STOP);
+    }
+}
+
 void
 CalcDxDy(void)
 {
     double LargeX, LargeY;
     double DoubleLength, Length;
+    const int ReachDistance = 2;
 
     if (DebugMode) {
         DebugLog("CalcDxDy: start Target=(%d,%d) Neko=(%d,%d) Neko.waiting=%d Neko.zoomies=%d\n",
@@ -475,19 +506,19 @@ CalcDxDy(void)
     }
 
     if (Neko.waiting) {
-            if (time(NULL) < Neko.next_move_time) {
-                Neko.move_dx = 0;
-                Neko.move_dy = 0;
-                return;
-            }
+        if (time(NULL) < Neko.next_move_time) {
+            Neko.move_dx = 0;
+            Neko.move_dy = 0;
+            return;
+        }
 
-            Neko.waiting = 0;
-            Bed.going_to_bed = 0;
+        Neko.waiting = 0;
+        Bed.going_to_bed = 0;
 
-            if (Neko.zoomies) {
-                PickRandomTarget();
-            } else {
-                int r = rand() % 100;
+        if (Neko.zoomies) {
+            PickRandomTarget();
+        } else {
+            int r = rand() % 100;
 
             if (Bed.enabled && r < 15) {
                 /* Bed.x/Bed.y are stored as top-left; target should be top-left too. */
@@ -504,51 +535,26 @@ CalcDxDy(void)
             }
         }
 
-            if (!Neko.zoomies && rand() % 100 < 5) {
+        if (!Neko.zoomies && rand() % 100 < 5) {
             Neko.zoomies = 1;
             Neko.zoomies_end_time = time(NULL) + 50;
         }
 
-            DebugLog("CalcDxDy: selected target=(%d,%d) Bed.going_to_bed=%d Neko.zoomies=%d Neko=(%d,%d)\n",
-                     Neko.target_x, Neko.target_y, Bed.going_to_bed, Neko.zoomies, Neko.x, Neko.y);
+        DebugLog("CalcDxDy: selected target=(%d,%d) Bed.going_to_bed=%d Neko.zoomies=%d Neko=(%d,%d)\n",
+                 Neko.target_x, Neko.target_y, Bed.going_to_bed, Neko.zoomies, Neko.x, Neko.y);
         ClampTarget();
     }
 
-    int ReachDistance = 2;
-
-    /* Consider Neko reached the target when its top-left aligns (within tolerance).
-       This handles edge cases where IsWindowOver clamps Neko positions at screen edges. */
+    /* Neko has reached the target when its top-left is within tolerance.
+       This also handles IsWindowOver clamping Neko at screen edges. */
     if (!Neko.waiting &&
         abs(Neko.target_x - Neko.x) <= ReachDistance &&
         abs(Neko.target_y - Neko.y) <= ReachDistance) {
-        int delay;
-
-        Neko.waiting = 1;
-        delay = (int)(Config.min_wait + rand() % (Config.max_wait - Config.min_wait + 1));
-
-        if (Bed.going_to_bed) {
-            if (delay > INT_MAX / 2) {
-                delay = INT_MAX;
-            }
-            else {
-                delay *= 2;
-            }
-        }
-        
-        if (Neko.zoomies) {
-            delay = 1 + rand() % 3;
-        }
-
-        Neko.next_move_time = time(NULL) + delay;
-        Neko.move_dx = 0;
-        Neko.move_dy = 0;
-        if (Neko.state != NEKO_STOP) {
-            SetNekoState(NEKO_STOP);
-        }
+        StartWaiting();
         return;
     }
 
-    /* Use top-left coordinates for both Target and Neko so edges align correctly. */
+    /* Use top-left coordinates for both target and Neko so edges align. */
     LargeX = (double)(Neko.target_x - Neko.x);
     LargeY = (double)(Neko.target_y - Neko.y);
 
@@ -577,25 +583,9 @@ CalcDxDy(void)
         Neko.move_dy = 0;
     }
 
-    /* If movement vector is exactly zero (e.g., due to centering offsets),
-       treat as having reached the target so Neko doesn't get stuck. */
+    /* A zero movement vector means the target is reached; don't get stuck. */
     if (!Neko.waiting && Neko.move_dx == 0 && Neko.move_dy == 0) {
-        int delay;
-
-        Neko.waiting = 1;
-        delay = (int)(Config.min_wait + rand() % (Config.max_wait - Config.min_wait + 1));
-
-        if (Bed.going_to_bed) {
-            delay *= 2;
-        }
-        if (Neko.zoomies) {
-            delay = 1 + rand() % 3;
-        }
-
-        Neko.next_move_time = time(NULL) + delay;
-        if (Neko.state != NEKO_STOP) {
-            SetNekoState(NEKO_STOP);
-        }
+        StartWaiting();
         return;
     }
 
@@ -775,7 +765,7 @@ ProcessNeko(void)
 
     if (setitimer(ITIMER_REAL, &Value, 0) != 0) {
         perror("setitimer");
-        return;
+        exit(1);
     }
 
     do {

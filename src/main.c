@@ -217,7 +217,14 @@ main(int argc, char *argv[])
     char theDisplayName[MAXDISPLAYNAME];
 
     srand(time(NULL));
-    ProgramName = (argv[0]) ? argv[0] : "strayneko";
+    ProgramName = (argv[0] && argv[0][0]) ? argv[0] : "strayneko";
+    {
+        /* Use only the file name, not the full path. */
+        char *slash = strrchr(ProgramName, '/');
+        if (slash != NULL && slash[1] != '\0') {
+            ProgramName = slash + 1;
+        }
+    }
 
     argc--;
     argv++;

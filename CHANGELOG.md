@@ -9,6 +9,11 @@ All notable changes to this project are documented here.
 * Fixed possible integer overflow in configuration option values.
 * Fixed an issue where X11 error handler did not correctly request shutdown.
 * Fixed neko clamping on multi-monitor setups. 
+- Fixed X resources not being applied when started by full path.
+* Fixed the exit code when the animation timer cannot be started.
+* Fixed neko intercepting mouse clicks; clicks now pass through.
+* Fixed release archive installation.
+* Fixed bed window being used before its creation was checked.
 
 ### Improved
 

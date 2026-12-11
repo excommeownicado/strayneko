@@ -22,7 +22,6 @@
 #include "rtogi2_mask.xbm"
 #include "sleep1_mask.xbm"
 #include "sleep2_mask.xbm"
-#include "space_mask.xbm"
 #include "up1_mask.xbm"
 #include "up2_mask.xbm"
 #include "upleft1_mask.xbm"

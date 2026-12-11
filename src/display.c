@@ -94,13 +94,6 @@ CreateBedWindow(void)
         BITMAP_HEIGHT
     );
 
-#ifdef SHAPE
-    if (!Config.no_shape) {
-        XShapeCombineMask(theDisplay, BedWindow, ShapeBounding, 0, 0,
-                Bed.mask, ShapeSet);
-    }
-#endif
-
     Bed.gc = XCreateGC(theDisplay, theRoot, 0, NULL);
 
     if (BedWindow == None ||
@@ -111,6 +104,13 @@ CreateBedWindow(void)
                 ProgramName);
         exit(1);
     }
+
+#ifdef SHAPE
+    if (!Config.no_shape) {
+        XShapeCombineMask(theDisplay, BedWindow, ShapeBounding, 0, 0,
+                Bed.mask, ShapeSet);
+    }
+#endif
 
     XSetForeground(theDisplay, Bed.gc, theForegroundColor.pixel);
     XSetBackground(theDisplay, Bed.gc, theBackgroundColor.pixel);
@@ -311,6 +311,14 @@ InitScreen(char *DisplayName)
                 ProgramName);
         exit(1);
     }
+    
+#ifdef SHAPE
+    if (!Config.no_shape) {
+        /* Empty input region: mouse clicks pass through the cat. */
+        XShapeCombineRectangles(theDisplay, theWindow, ShapeInput,
+                                0, 0, NULL, 0, ShapeSet, Unsorted);
+    }
+#endif
 
     InitBitmapAndGCs();
 
