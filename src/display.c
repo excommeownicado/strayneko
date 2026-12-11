@@ -63,6 +63,10 @@ static const SpriteID AnimationPattern[][2] = {
     { SPRITE_RIGHTTOGI1,  SPRITE_RIGHTTOGI2 }
 };
 
+_Static_assert(
+    sizeof(AnimationPattern) / sizeof(AnimationPattern[0]) == NEKO_STATE_COUNT,
+               "AnimationPattern must have exactly one row per neko state");
+
 static void
 CreateBedWindow(void)
 {
@@ -187,8 +191,7 @@ InitBitmapAndGCs(void)
 void
 DrawNeko(int x, int y, int tick)
 {
-    if (Neko.state < 0 ||
-        Neko.state >= (int)(sizeof(AnimationPattern) / sizeof(AnimationPattern[0]))) {
+    if (Neko.state < 0 || Neko.state >= NEKO_STATE_COUNT) {
         return;
     }
 

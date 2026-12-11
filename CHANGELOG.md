@@ -31,6 +31,8 @@ All notable changes to this project are documented here.
 * Improved error handling.
 * Improved code robustness.
 * Improved monitor geometry arithmetic.
+* Replaced the large state `switch` with a state table and compile-time size checks.
+* Replaced the SIGALRM-based loop with `poll()` and a monotonic clock.
 
 ## [1.0.2]
 
@@ -47,7 +49,6 @@ All notable changes to this project are documented here.
 * Improved monitor geometry handling.
 * Improved configuration validation.
 * Improved target and movement handling.
-* Replaced the SIGALRM-based loop with `poll()` and a monotonic clock.
 
 ## [1.0.1]
 

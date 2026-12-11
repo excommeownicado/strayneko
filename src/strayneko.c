@@ -587,6 +587,117 @@ CalcDxDy(void)
     }
 }
 
+/* Chooses where the cat goes after sitting still: scratch the wall if it
+ *  is standing at a screen edge, otherwise lick its paw. */
+static int
+ChooseStopNextState(void)
+{
+    int max_x = WindowWidth > BITMAP_WIDTH
+    ? (int)WindowWidth - BITMAP_WIDTH
+    : 0;
+
+    int max_y = WindowHeight > BITMAP_HEIGHT
+    ? (int)WindowHeight - BITMAP_HEIGHT
+    : 0;
+
+    int edge_state = GetTargetEdgeTogiState();
+
+    if (edge_state >= 0) {
+        DebugLog("NEKO_STOP: target at monitor edge, selecting state=%d\n", edge_state);
+        return edge_state;
+    }
+
+    if (Neko.move_dx < 0 && Neko.x <= 0) {
+        return NEKO_L_TOGI;
+    }
+    if (Neko.move_dx > 0 && Neko.x >= max_x) {
+        return NEKO_R_TOGI;
+    }
+    if (Neko.move_dy < 0 && Neko.y <= 0) {
+        return NEKO_U_TOGI;
+    }
+    if (Neko.move_dy > 0 && Neko.y >= max_y) {
+        return NEKO_D_TOGI;
+    }
+
+    return NEKO_JARE;
+}
+
+/* Resting states. After `duration` half-ticks in a state the cat moves to
+ *  `next` (or to whatever `choose_next` returns, if set). duration == 0 means
+ *  "stay in this state until the cat starts moving".
+ *  Every state in this table wakes up as soon as the cat gets a target. */
+typedef struct {
+    int duration;
+    int next;
+    int (*choose_next)(void);
+} StateDef;
+
+static const StateDef StateTable[NEKO_STATE_COUNT] = {
+    [NEKO_STOP]   = { NEKO_STOP_TIME,  NEKO_JARE,  ChooseStopNextState },
+    [NEKO_JARE]   = { NEKO_JARE_TIME,  NEKO_KAKI,  NULL },
+    [NEKO_KAKI]   = { NEKO_KAKI_TIME,  NEKO_AKUBI, NULL },
+    [NEKO_AKUBI]  = { NEKO_AKUBI_TIME, NEKO_SLEEP, NULL },
+    [NEKO_SLEEP]  = { 0,               NEKO_SLEEP, NULL },
+    [NEKO_U_TOGI] = { NEKO_TOGI_TIME,  NEKO_KAKI,  NULL },
+    [NEKO_D_TOGI] = { NEKO_TOGI_TIME,  NEKO_KAKI,  NULL },
+    [NEKO_L_TOGI] = { NEKO_TOGI_TIME,  NEKO_KAKI,  NULL },
+    [NEKO_R_TOGI] = { NEKO_TOGI_TIME,  NEKO_KAKI,  NULL },
+};
+
+static Bool
+IsMovingState(int state)
+{
+    return state >= NEKO_U_MOVE && state <= NEKO_DR_MOVE;
+}
+
+/* Advances the cat's state machine by one tick. */
+static void
+UpdateNekoState(void)
+{
+    const StateDef *def;
+    int next;
+
+    if (Neko.state < 0 || Neko.state >= NEKO_STATE_COUNT) {
+        SetNekoState(NEKO_STOP);
+        return;
+    }
+
+    /* The short "surprised" pose before the cat starts walking. */
+    if (Neko.state == NEKO_AWAKE) {
+        if (Neko.state_count >= NEKO_AWAKE_TIME) {
+            NekoDirection();
+        }
+        return;
+    }
+
+    /* Walking: move one step and stop if the screen edge blocked us. */
+    if (IsMovingState(Neko.state)) {
+        Neko.x += Neko.move_dx;
+        Neko.y += Neko.move_dy;
+        NekoDirection();
+        if (IsWindowOver() && IsNekoDontMove()) {
+            SetNekoState(NEKO_STOP);
+        }
+        return;
+    }
+
+    /* Everything else is a resting state described by the table. */
+    if (IsNekoMoveStart()) {
+        SetNekoState(NEKO_AWAKE);
+        return;
+    }
+
+    def = &StateTable[Neko.state];
+
+    if (def->duration == 0 || Neko.state_count < def->duration) {
+        return;
+    }
+
+    next = def->choose_next ? def->choose_next() : def->next;
+    SetNekoState(next);
+}
+
 void
 NekoThinkDraw(void)
 {
@@ -599,121 +710,7 @@ NekoThinkDraw(void)
     }
 
     TickCount();
-
-    switch (Neko.state) {
-    case NEKO_STOP:
-        if (IsNekoMoveStart()) {
-            SetNekoState(NEKO_AWAKE);
-            break;
-        }
-        if (Neko.state_count < NEKO_STOP_TIME) {
-            break;
-        }
-        {
-            int edgeState = GetTargetEdgeTogiState();
-            if (edgeState >= 0) {
-                DebugLog("NEKO_STOP: target at monitor edge, selecting state=%d\n", edgeState);
-                SetNekoState(edgeState);
-                break;
-            }
-        }
-        
-        int max_x = WindowWidth > BITMAP_WIDTH
-            ? (int)WindowWidth - BITMAP_WIDTH
-            : 0;
-
-        int max_y = WindowHeight > BITMAP_HEIGHT
-            ? (int)WindowHeight - BITMAP_HEIGHT
-            : 0;
-
-        if (Neko.move_dx < 0 && Neko.x <= 0) {
-            SetNekoState(NEKO_L_TOGI);
-        } else if (Neko.move_dx > 0 && Neko.x >= max_x) {
-            SetNekoState(NEKO_R_TOGI);
-        } else if (Neko.move_dy < 0 && Neko.y <= 0) {
-            SetNekoState(NEKO_U_TOGI);
-        } else if (Neko.move_dy > 0 && Neko.y >= max_y) {
-            SetNekoState(NEKO_D_TOGI);
-        } else {
-            SetNekoState(NEKO_JARE);
-        }
-        break;
-    case NEKO_JARE:
-        if (IsNekoMoveStart()) {
-            SetNekoState(NEKO_AWAKE);
-            break;
-        }
-        if (Neko.state_count < NEKO_JARE_TIME) {
-            break;
-        }
-        SetNekoState(NEKO_KAKI);
-        break;
-    case NEKO_KAKI:
-        if (IsNekoMoveStart()) {
-            SetNekoState(NEKO_AWAKE);
-            break;
-        }
-        if (Neko.state_count < NEKO_KAKI_TIME) {
-            break;
-        }
-        SetNekoState(NEKO_AKUBI);
-        break;
-    case NEKO_AKUBI:
-        if (IsNekoMoveStart()) {
-            SetNekoState(NEKO_AWAKE);
-            break;
-        }
-        if (Neko.state_count < NEKO_AKUBI_TIME) {
-            break;
-        }
-        SetNekoState(NEKO_SLEEP);
-        break;
-    case NEKO_SLEEP:
-        if (IsNekoMoveStart()) {
-            SetNekoState(NEKO_AWAKE);
-            break;
-        }
-        break;
-    case NEKO_AWAKE:
-        if (Neko.state_count < NEKO_AWAKE_TIME) {
-            break;
-        }
-        NekoDirection();
-        break;
-    case NEKO_U_MOVE:
-    case NEKO_D_MOVE:
-    case NEKO_L_MOVE:
-    case NEKO_R_MOVE:
-    case NEKO_UL_MOVE:
-    case NEKO_UR_MOVE:
-    case NEKO_DL_MOVE:
-    case NEKO_DR_MOVE:
-        Neko.x += Neko.move_dx;
-        Neko.y += Neko.move_dy;
-        NekoDirection();
-        if (IsWindowOver()) {
-            if (IsNekoDontMove()) {
-                SetNekoState(NEKO_STOP);
-            }
-        }
-        break;
-    case NEKO_U_TOGI:
-    case NEKO_D_TOGI:
-    case NEKO_L_TOGI:
-    case NEKO_R_TOGI:
-        if (IsNekoMoveStart()) {
-            SetNekoState(NEKO_AWAKE);
-            break;
-        }
-        if (Neko.state_count < NEKO_TOGI_TIME) {
-            break;
-        }
-        SetNekoState(NEKO_KAKI);
-        break;
-    default:
-        SetNekoState(NEKO_STOP);
-        break;
-    }
+    UpdateNekoState();
 }
 
 /* Monotonic time in microseconds; unaffected by clock changes. */
