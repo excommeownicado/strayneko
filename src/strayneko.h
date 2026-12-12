@@ -2,6 +2,7 @@
 #define STRAYNEKO_H
 
 #include "geometry.h"
+#include "pet.h"
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -20,45 +21,12 @@
 #include <time.h>
 #include <X11/extensions/Xrandr.h>
 
-#define BITMAP_WIDTH 32
-#define BITMAP_HEIGHT 32
-
 #define AVAIL_KEYBUF 255
-#define MAX_TICK 9999
 #define DEFAULT_RAISE_WAIT 16
 
 #define DEFAULT_FOREGROUND "black"
 #define DEFAULT_BACKGROUND "white"
 
-#define NEKO_STOP 0
-#define NEKO_JARE 1
-#define NEKO_KAKI 2
-#define NEKO_AKUBI 3
-#define NEKO_SLEEP 4
-#define NEKO_AWAKE 5
-#define NEKO_U_MOVE 6
-#define NEKO_D_MOVE 7
-#define NEKO_L_MOVE 8
-#define NEKO_R_MOVE 9
-#define NEKO_UL_MOVE 10
-#define NEKO_UR_MOVE 11
-#define NEKO_DL_MOVE 12
-#define NEKO_DR_MOVE 13
-#define NEKO_U_TOGI 14
-#define NEKO_D_TOGI 15
-#define NEKO_L_TOGI 16
-#define NEKO_R_TOGI 17
-
-#define NEKO_STATE_COUNT 18
-
-#define NEKO_STOP_TIME 4
-#define NEKO_JARE_TIME 10
-#define NEKO_KAKI_TIME 4
-#define NEKO_AKUBI_TIME 6
-#define NEKO_AWAKE_TIME 3
-#define NEKO_TOGI_TIME 10
-
-#define PI_PER8 ((double)3.1415926535/(double)8)
 #define MAXDISPLAYNAME (64 + 5)
 #define NOTDEFINED (-1)
 
@@ -115,38 +83,20 @@ typedef struct {
     const unsigned char *mask_bits;
 } SpriteData;
 
+/* What was last drawn on screen; used to skip redundant redraws. */
 typedef struct {
-    int x;
-    int y;
-    int target_x;
-    int target_y;
-
-    int move_dx;
-    int move_dy;
-
     int last_x;
     int last_y;
     GC last_gc;
     SpriteID last_sprite;
 
-    int tick_count;
-    int state_count;
-    int state;
-
-    int waiting;
-    time_t next_move_time;
-
-    int zoomies;
-    time_t zoomies_end_time;
-
     int raise_window_delay;
-} NekoData;
+} NekoView;
 
 typedef struct {
     int x;
     int y;
 
-    int going_to_bed;
     Bool enabled;
 
     int dragging;
@@ -173,7 +123,7 @@ typedef struct {
     int restrict_monitor;
 } ConfigData;
 
-extern NekoData Neko;
+extern NekoView View;
 extern BedData Bed;
 extern ConfigData Config;
 
@@ -212,9 +162,6 @@ extern int DebugMode;
 #define DebugMode 0
 #endif
 
-extern double SinPiPer8Times3;
-extern double SinPiPer8;
-
 void InitBitmapAndGCs(void);
 void GetResources(void);
 void SetupColors(void);
@@ -225,18 +172,8 @@ void Cleanup(void);
 void CleanupHandler(int signum);
 Bool LoadBedPosition(void);
 void SaveBedPosition(void);
-void TickCount(void);
-void SetNekoState(int SetValue);
-void DrawNeko(int x, int y, int tick);
+void DrawNeko(int state, int x, int y, int tick);
 void RedrawNeko(void);
-void NekoDirection(void);
-Bool IsWindowOver(void);
-Bool IsNekoDontMove(void);
-Bool IsNekoMoveStart(void);
-void PickRandomTarget(void);
-void PickNearbyTarget(int radius);
-void CalcDxDy(void);
-void NekoThinkDraw(void);
 Bool ProcessKeyPress(XKeyEvent *theKeyEvent);
 Bool ProcessEvent(void);
 void ProcessNeko(void);

@@ -5,6 +5,7 @@ add_executable(strayneko
     display.c
     bed.c
     strayneko.c
+    pet.c
     parser.c
 )
 

@@ -36,6 +36,7 @@ All notable changes to this project are documented here.
 * Replaced the SIGALRM-based loop with `poll()` and a monotonic clock.
 * Monitor geometry no longer depends on global state and is built without X11 in tests.
 * A system without XRandR monitor information is now handled as a single full-screen monitor.
+* Moved the cat's behaviour into a separate module independent of X11, with injected time and random numbers.
 
 ## [1.0.2]
 

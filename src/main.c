@@ -238,9 +238,6 @@ main(int argc, char *argv[])
     signal(SIGTERM, CleanupHandler);
     signal(SIGQUIT, CleanupHandler);
 
-    SinPiPer8Times3 = sin(PI_PER8 * 3.0);
-    SinPiPer8 = sin(PI_PER8);
-
     ProcessNeko();
     Cleanup();
 

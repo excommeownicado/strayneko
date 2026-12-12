@@ -189,47 +189,47 @@ InitBitmapAndGCs(void)
 }
 
 void
-DrawNeko(int x, int y, int tick)
+DrawNeko(int state, int x, int y, int tick)
 {
-    if (Neko.state < 0 || Neko.state >= NEKO_STATE_COUNT) {
+    if (state < 0 || state >= NEKO_STATE_COUNT) {
         return;
     }
 
     tick &= 1;
 
-    SpriteID sprite_id = AnimationPattern[Neko.state][tick];
+    SpriteID sprite_id = AnimationPattern[state][tick];
     Sprite *sprite = &Sprites[sprite_id];
     GC DrawGC = sprite->gc;
     Pixmap DrawMask = sprite->mask;
 
-    if ((x != Neko.last_x) ||
-        (y != Neko.last_y) ||
-        (DrawGC != Neko.last_gc) ||
-        (sprite_id != Neko.last_sprite)) {
+    if ((x != View.last_x) ||
+        (y != View.last_y) ||
+        (DrawGC != View.last_gc) ||
+        (sprite_id != View.last_sprite)) {
         XWindowChanges theChanges;
 
-        theChanges.x = x;
-        theChanges.y = y;
-        XConfigureWindow(theDisplay, theWindow, CWX | CWY, &theChanges);
-#ifdef SHAPE
-        if (Config.no_shape == False) {
-            XShapeCombineMask(theDisplay, theWindow, ShapeBounding,
-                              0, 0, DrawMask, ShapeSet);
-        }
-#endif
-        if (DontMapped) {
-            XMapWindow(theDisplay, theWindow);
-            DontMapped = 0;
-        }
-        XFillRectangle(theDisplay, theWindow, DrawGC,
-                       0, 0, BITMAP_WIDTH, BITMAP_HEIGHT);
+    theChanges.x = x;
+    theChanges.y = y;
+    XConfigureWindow(theDisplay, theWindow, CWX | CWY, &theChanges);
+    #ifdef SHAPE
+    if (Config.no_shape == False) {
+        XShapeCombineMask(theDisplay, theWindow, ShapeBounding,
+                          0, 0, DrawMask, ShapeSet);
     }
+    #endif
+    if (DontMapped) {
+        XMapWindow(theDisplay, theWindow);
+        DontMapped = 0;
+    }
+    XFillRectangle(theDisplay, theWindow, DrawGC,
+                   0, 0, BITMAP_WIDTH, BITMAP_HEIGHT);
+        }
 
-    XFlush(theDisplay);
-    Neko.last_x = x;
-    Neko.last_y = y;
-    Neko.last_gc = DrawGC;
-    Neko.last_sprite = sprite_id;
+        XFlush(theDisplay);
+        View.last_x = x;
+        View.last_y = y;
+        View.last_gc = DrawGC;
+        View.last_sprite = sprite_id;
 }
 
 void
@@ -448,9 +448,9 @@ ProcessEvent(void)
             }
             break;
         case VisibilityNotify:
-            if (Neko.raise_window_delay == 0) {
+            if (View.raise_window_delay == 0) {
                 XRaiseWindow(theDisplay, theWindow);
-                Neko.raise_window_delay = DEFAULT_RAISE_WAIT;
+                View.raise_window_delay = DEFAULT_RAISE_WAIT;
             }
             break;
         case ButtonPress:
@@ -496,7 +496,7 @@ ProcessEvent(void)
 void
 RedrawNeko(void)
 {
-    XFillRectangle(theDisplay, theWindow, Neko.last_gc,
+    XFillRectangle(theDisplay, theWindow, View.last_gc,
                    0, 0, BITMAP_WIDTH, BITMAP_HEIGHT);
     XFlush(theDisplay);
 }
