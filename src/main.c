@@ -35,6 +35,8 @@ static char *message[] = {
     "--max-wait <seconds>\t: set maximum idle time between walks (default: 150)",
     "--bed\t\t\t: show a draggable bed",
     "--no-bed\t\t: hide the bed even if the configuration file enables it",
+    "--enable-autostart\t: start strayneko automatically at login, then exit",
+    "--disable-autostart\t: stop starting strayneko at login, then exit",
     "--version\t\t: print version and exit",
     #ifdef ENABLE_DEBUG
     "--debug\t\t: enable debug log output to stderr",
@@ -73,7 +75,7 @@ GetArguments(int argc, char *argv[], char *theDisplayName)
 
     theDisplayName[0] = '\0';
 
-    /* --help and --version must work even if the config file is broken. */
+    /* These must work even if the config file is broken. */
     for (int i = 0; i < argc; i++) {
         if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
             Usage();
@@ -82,6 +84,12 @@ GetArguments(int argc, char *argv[], char *theDisplayName)
         if (strcmp(argv[i], "--version") == 0) {
             printf("strayneko %s\n", STRAYNEKO_VERSION);
             exit(0);
+        }
+        if (strcmp(argv[i], "--enable-autostart") == 0) {
+            exit(EnableAutostart());
+        }
+        if (strcmp(argv[i], "--disable-autostart") == 0) {
+            exit(DisableAutostart());
         }
     }
 

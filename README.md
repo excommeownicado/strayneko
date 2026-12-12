@@ -141,6 +141,20 @@ Names are the command-line options without the leading dashes. Switches take
 `true` or `false`. Command-line options override the file; use `--no-bed` to
 turn off a switch that the file enables.
 
+## Autostart
+
+To start strayneko automatically at login (XDG autostart), run it once with:
+
+```bash
+strayneko --enable-autostart
+```
+
+Options are taken from the [configuration file](#configuration). To turn it off:
+
+```bash
+strayneko --disable-autostart
+```
+
 ## Credits
 
 This project is based on **oneko 1.2.sakura.5**.

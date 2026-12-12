@@ -5,6 +5,7 @@
 #include "pet.h"
 #include "sprites.h"
 #include "settings.h"
+#include "autostart.h"
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -111,6 +112,8 @@ extern int DebugMode;
 void InitBitmapAndGCs(void);
 void GetResources(void);
 void LoadConfigFile(void);
+int EnableAutostart(void);
+int DisableAutostart(void);
 void SetupColors(void);
 void InitMonitors(void);
 void PlaceBedOnMonitor(void);

@@ -39,3 +39,8 @@ add_neko_test(test_settings
     ${PROJECT_SOURCE_DIR}/src/settings.c
     ${PROJECT_SOURCE_DIR}/src/parser.c
 )
+
+add_neko_test(test_autostart
+    test_autostart.c
+    ${PROJECT_SOURCE_DIR}/src/autostart.c
+)

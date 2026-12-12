@@ -292,3 +292,106 @@ InitMonitors(void)
 
     XRRFreeMonitors(found);
 }
+
+/* Path of the autostart entry, or NULL. The result is only valid until
+ *  the next call. */
+static char *
+GetAutostartPath(void)
+{
+    static char path[PATH_MAX];
+
+    if (!AutostartPath(path, sizeof(path),
+        getenv("XDG_CONFIG_HOME"), getenv("HOME"))) {
+        return NULL;
+        }
+
+        return path;
+}
+
+/* Returns the exit code of the program. */
+int
+EnableAutostart(void)
+{
+    char program[PATH_MAX];
+    char entry[PATH_MAX + 512];
+    char *path = GetAutostartPath();
+    ssize_t length;
+    FILE *file;
+
+    if (path == NULL) {
+        fprintf(stderr, "%s: cannot find the autostart directory "
+        "(HOME is not set).\n", ProgramName);
+        return 1;
+    }
+
+    length = readlink("/proc/self/exe", program, sizeof(program) - 1);
+    if (length <= 0) {
+        fprintf(stderr, "%s: cannot determine the path of the program.\n",
+                ProgramName);
+        return 1;
+    }
+    program[length] = '\0';
+
+    if (!AutostartEntry(entry, sizeof(entry), program)) {
+        fprintf(stderr, "%s: the path \"%s\" contains characters that cannot "
+        "be used in an autostart entry; install strayneko to "
+        "another location.\n", ProgramName, program);
+        return 1;
+    }
+
+    if (!MakeDirectoryPath(path)) {
+        fprintf(stderr, "%s: cannot create the directory for %s.\n",
+                ProgramName, path);
+        return 1;
+    }
+
+    file = fopen(path, "w");
+    if (file == NULL) {
+        fprintf(stderr, "%s: cannot write %s: %s\n",
+                ProgramName, path, strerror(errno));
+        return 1;
+    }
+
+    if (fputs(entry, file) == EOF) {
+        fclose(file);
+        fprintf(stderr, "%s: cannot write %s.\n", ProgramName, path);
+        return 1;
+    }
+
+    if (fclose(file) != 0) {
+        fprintf(stderr, "%s: cannot write %s.\n", ProgramName, path);
+        return 1;
+    }
+
+    printf("Autostart enabled: %s\n", path);
+    printf("strayneko will start at your next login from: %s\n", program);
+
+    return 0;
+}
+
+/* Returns the exit code of the program. */
+int
+DisableAutostart(void)
+{
+    char *path = GetAutostartPath();
+
+    if (path == NULL) {
+        fprintf(stderr, "%s: cannot find the autostart directory "
+        "(HOME is not set).\n", ProgramName);
+        return 1;
+    }
+
+    if (remove(path) != 0) {
+        if (errno == ENOENT) {
+            printf("Autostart is not enabled.\n");
+            return 0;
+        }
+        fprintf(stderr, "%s: cannot remove %s: %s\n",
+                ProgramName, path, strerror(errno));
+        return 1;
+    }
+
+    printf("Autostart disabled: removed %s\n", path);
+
+    return 0;
+}

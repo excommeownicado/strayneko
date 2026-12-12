@@ -18,6 +18,7 @@ strayneko \- desktop pet that wanders around your screen
 [\fB--fg\fP \fIcolor\fP]
 [\fB--bg\fP \fIcolor\fP]
 [\fB--noshape\fP]
+[\fB--enable-autostart\fP | \fB--disable-autostart\fP]
 
 .SH DESCRIPTION
 .B strayneko
@@ -40,6 +41,26 @@ Display the version number and exit.
 .TP
 .B --bed
 Show a draggable bed that the cat may occasionally visit.
+
+.TP
+.B --no-bed
+Do not show the bed, even if the configuration file enables it.
+Any other switch can be turned off the same way with a
+.B --no-
+prefix.
+
+.TP
+.B --enable-autostart
+Start strayneko automatically at login by creating an XDG autostart entry,
+.I $XDG_CONFIG_HOME/autostart/strayneko.desktop
+(by default
+.IR ~/.config/autostart/strayneko.desktop ),
+that runs the program from its current location, and exit.
+Options are taken from the configuration file.
+
+.TP
+.B --disable-autostart
+Remove that entry and exit.
 
 .TP
 .BI --monitor " number"

@@ -72,6 +72,11 @@ remove_file() {
     fi
 }
 
+# Remove the current user's autostart entry, if there is one.
+if [[ -z "$DESTDIR" && -x "$PREFIX/bin/$BINARY_NAME" ]]; then
+  "$PREFIX/bin/$BINARY_NAME" --disable-autostart >/dev/null 2>&1 || true
+fi
+
 remove_file "$DESTDIR${PREFIX}/bin/$BINARY_NAME"
 remove_file "$DESTDIR${PREFIX}/${DESKTOP_DIR}/strayneko.desktop"
 remove_file "$DESTDIR${PREFIX}/${ICON_DIR}/strayneko.svg"
