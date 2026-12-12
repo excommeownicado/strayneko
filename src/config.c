@@ -1,9 +1,10 @@
 #include "strayneko.h"
-#include "parser.h"
 #include <sys/stat.h>
 
+/* Path of a file in the strayneko configuration directory, or NULL.
+ *  The result is only valid until the next call. */
 static char *
-GetBedConfigPath(void)
+GetConfigPath(const char *file_name)
 {
     char *config_home;
     char *home;
@@ -11,13 +12,15 @@ GetBedConfigPath(void)
 
     config_home = getenv("XDG_CONFIG_HOME");
     if (config_home != NULL && config_home[0] != '\0') {
-        snprintf(path, sizeof(path), "%s/strayneko/bedpos", config_home);
+        snprintf(path, sizeof(path), "%s/strayneko/%s",
+                 config_home, file_name);
         return path;
     }
 
     home = getenv("HOME");
     if (home != NULL && home[0] != '\0') {
-        snprintf(path, sizeof(path), "%s/.config/strayneko/bedpos", home);
+        snprintf(path, sizeof(path), "%s/.config/strayneko/%s",
+                 home, file_name);
         return path;
     }
 
@@ -77,7 +80,7 @@ LoadBedPosition(void)
     int x;
     int y;
 
-    path = GetBedConfigPath();
+    path = GetConfigPath("bedpos");
     if (path == NULL) {
         return False;
     }
@@ -105,7 +108,7 @@ SaveBedPosition(void)
     char *path;
     FILE *file;
 
-    path = GetBedConfigPath();
+    path = GetConfigPath("bedpos");
     if (path == NULL) {
         return;
     }
@@ -127,6 +130,38 @@ SaveBedPosition(void)
     fclose(file);
 }
 
+/* Reads the configuration file into Config. A missing file is normal;
+ *  a file with an error stops the program with its line number. */
+void
+LoadConfigFile(void)
+{
+    char *path = GetConfigPath("config");
+    FILE *file;
+    char error[256];
+    int line = 0;
+
+    if (path == NULL) {
+        return;
+    }
+
+    file = fopen(path, "r");
+    if (file == NULL) {
+        if (errno != ENOENT && errno != ENOTDIR) {
+            fprintf(stderr, "%s: cannot read %s: %s\n",
+                    ProgramName, path, strerror(errno));
+        }
+        return;
+    }
+
+    if (!ConfigLoadStream(&Config, file, &line, error, sizeof(error))) {
+        fprintf(stderr, "%s: %s:%d: %s\n", ProgramName, path, line, error);
+        fclose(file);
+        exit(1);
+    }
+
+    fclose(file);
+}
+
 static char *
 NekoGetDefault(char *resource)
 {
@@ -141,72 +176,60 @@ NekoGetDefault(char *resource)
     return NULL;
 }
 
+/* Applies the X resource of the same name as an option. */
+static void
+ApplyResource(char *name)
+{
+    const char *value = NekoGetDefault(name);
+    char error[256];
+
+    if (value != NULL &&
+        !ConfigSetOption(&Config, name, value, error, sizeof(error))) {
+        fprintf(stderr, "%s: X resource %s\n", ProgramName, error);
+    exit(1);
+        }
+}
+
+/* Fills in whatever the command line and the configuration file left
+ *  unset: first from X resources, then with the defaults. */
 void
 GetResources(void)
 {
-    char *resource;
-    long scale;
-
-    if (Config.foreground == NULL) {
-        if ((resource = NekoGetDefault("foreground")) != NULL) {
-            Config.foreground = resource;
-        }
+    if (Config.foreground[0] == '\0') {
+        ApplyResource("foreground");
     }
-
-    if (Config.background == NULL) {
-        if ((resource = NekoGetDefault("background")) != NULL) {
-            Config.background = resource;
-        }
+    if (Config.background[0] == '\0') {
+        ApplyResource("background");
     }
-
     if (Config.interval_time == 0) {
-        if ((resource = NekoGetDefault("time")) != NULL) {
-            if (!ParseLongOption(resource, 1, &Config.interval_time)) {
-                exit(1);
-            }
-        }
+        ApplyResource("time");
     }
-
     if (Config.speed == 0.0) {
-        if ((resource = NekoGetDefault("speed")) != NULL) {
-            if (!ParseDoubleOption(resource, 0.0, &Config.speed)) {
-                exit(1);
-            }
-        }
+        ApplyResource("speed");
     }
-
     if (Config.scale == 0) {
-        if ((resource = NekoGetDefault("scale")) != NULL) {
-            if (!ParseLongOption(resource, 1, &scale) ||
-                scale > SPRITE_MAX_SCALE) {
-                fprintf(stderr, "%s: scale resource must be between 1 and %d.\n",
-                        ProgramName, SPRITE_MAX_SCALE);
-                exit(1);
-                }
-                Config.scale = (int)scale;
-        }
+        ApplyResource("scale");
     }
-
     if (Config.no_shape == NOTDEFINED) {
-        if ((resource = NekoGetDefault("noshape")) != NULL) {
-            Config.no_shape = IsTrue(resource);
-        }
+        ApplyResource("noshape");
     }
 
-    if (Config.foreground == NULL) {
-        Config.foreground = DEFAULT_FOREGROUND;
+    if (Config.foreground[0] == '\0') {
+        snprintf(Config.foreground, sizeof(Config.foreground),
+                 "%s", DEFAULT_FOREGROUND);
     }
-    if (Config.background == NULL) {
-        Config.background = DEFAULT_BACKGROUND;
+    if (Config.background[0] == '\0') {
+        snprintf(Config.background, sizeof(Config.background),
+                 "%s", DEFAULT_BACKGROUND);
     }
     if (Config.interval_time == 0) {
         Config.interval_time = 125000L;
     }
     if (Config.speed == 0.0) {
         Config.speed = 13.0;
-        if (Config.scale == 0) {
-            Config.scale = 1;
-        }
+    }
+    if (Config.scale == 0) {
+        Config.scale = 1;
     }
     if (Config.no_shape == NOTDEFINED) {
         Config.no_shape = False;
@@ -222,26 +245,25 @@ SetupColors(void)
     theColormap = DefaultColormap(theDisplay, theScreen);
 
     if (theDepth == 1) {
-        Config.foreground = "black";
-        Config.background = "white";
-    }
-
-    char *foreground = Config.foreground;
-    char *background = Config.background;
-
-    if (!XAllocNamedColor(theDisplay, theColormap,
-                        foreground, &theForegroundColor, &theExactColor)) {
-        fprintf(stderr, "%s: Can't XAllocNamedColor(\"%s\").\n",
-                ProgramName, foreground);
-        exit(1);
+        snprintf(Config.foreground, sizeof(Config.foreground), "black");
+        snprintf(Config.background, sizeof(Config.background), "white");
     }
 
     if (!XAllocNamedColor(theDisplay, theColormap,
-                        background, &theBackgroundColor, &theExactColor)) {
+        Config.foreground,
+        &theForegroundColor, &theExactColor)) {
         fprintf(stderr, "%s: Can't XAllocNamedColor(\"%s\").\n",
-                ProgramName, background);
+                ProgramName, Config.foreground);
         exit(1);
-    }
+        }
+
+        if (!XAllocNamedColor(theDisplay, theColormap,
+            Config.background,
+            &theBackgroundColor, &theExactColor)) {
+            fprintf(stderr, "%s: Can't XAllocNamedColor(\"%s\").\n",
+                    ProgramName, Config.background);
+            exit(1);
+            }
 }
 
 void

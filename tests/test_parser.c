@@ -9,6 +9,7 @@ main(void)
 {
     long value;
     double number;
+    int flag;
 
     /* integers */
     assert(ParseLongOption("123", 0, &value));
@@ -42,6 +43,30 @@ main(void)
     assert(!ParseDoubleOption("inf", 0.0, &number));
     assert(!ParseDoubleOption("nan", 0.0, &number));
     assert(!ParseDoubleOption("1e999", 0.0, &number));
+
+    /* booleans */
+    assert(ParseBoolOption("true", &flag));
+    assert(flag == 1);
+    assert(ParseBoolOption("yes", &flag));
+    assert(flag == 1);
+    assert(ParseBoolOption("on", &flag));
+    assert(flag == 1);
+    assert(ParseBoolOption("1", &flag));
+    assert(flag == 1);
+
+    assert(ParseBoolOption("false", &flag));
+    assert(flag == 0);
+    assert(ParseBoolOption("no", &flag));
+    assert(flag == 0);
+    assert(ParseBoolOption("off", &flag));
+    assert(flag == 0);
+    assert(ParseBoolOption("0", &flag));
+    assert(flag == 0);
+
+    assert(!ParseBoolOption("", &flag));
+    assert(!ParseBoolOption("maybe", &flag));
+    assert(!ParseBoolOption("2", &flag));
+    assert(!ParseBoolOption("true ", &flag));
 
     printf("parser tests passed\n");
 

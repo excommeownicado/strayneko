@@ -4,6 +4,7 @@
 #include "geometry.h"
 #include "pet.h"
 #include "sprites.h"
+#include "settings.h"
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -68,24 +69,6 @@ typedef struct {
     Pixmap mask;
 } BedData;
 
-typedef struct {
-    char *foreground;
-    char *background;
-
-    long interval_time;
-    double speed;
-
-    int no_shape;
-
-    int min_wait;
-    int max_wait;
-
-    int restrict_monitor;
-
-    /* Enlargement factor; 0 means "not set yet" (the default is 1). */
-    int scale;
-} ConfigData;
-
 extern NekoView View;
 extern BedData Bed;
 extern ConfigData Config;
@@ -127,6 +110,7 @@ extern int DebugMode;
 
 void InitBitmapAndGCs(void);
 void GetResources(void);
+void LoadConfigFile(void);
 void SetupColors(void);
 void InitMonitors(void);
 void PlaceBedOnMonitor(void);

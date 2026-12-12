@@ -10,10 +10,12 @@ All notable changes to this project are documented here.
 * Added tests for monitor geometry, more parser tests and tests for the cat's behaviour.
 * Added the `--scale` option (and the `scale` X resource) to enlarge the cat and the bed.
 * The speed and the walking distance now scale together with the cat's size.
+* Added a configuration file (`~/.config/strayneko/config`) and the `--no-bed` switch.
 
 ### Changed
 
 * Tests now run in every CI build, including with sanitizers.
+* Command-line options, the configuration file and X resources now share the same validation, with clearer error messages. The `noshape` X resource now accepts `true`/`false`, `yes`/`no`, `on`/`off`, `1`/`0` and rejects anything else.
 
 ### Fixed
 

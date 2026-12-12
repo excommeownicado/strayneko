@@ -33,3 +33,9 @@ add_neko_test(test_sprites
 target_include_directories(test_sprites PRIVATE
     ${PROJECT_SOURCE_DIR}/resources
 )
+
+add_neko_test(test_settings
+    test_settings.c
+    ${PROJECT_SOURCE_DIR}/src/settings.c
+    ${PROJECT_SOURCE_DIR}/src/parser.c
+)

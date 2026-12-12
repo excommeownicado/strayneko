@@ -1,5 +1,5 @@
 #include "strayneko.h"
-#include "parser.h"
+
 #include <signal.h>
 #include <time.h>
 
@@ -34,11 +34,14 @@ static char *message[] = {
     "--min-wait <seconds>\t: set minimum idle time between walks (default: 20)",
     "--max-wait <seconds>\t: set maximum idle time between walks (default: 150)",
     "--bed\t\t\t: show a draggable bed",
+    "--no-bed\t\t: hide the bed even if the configuration file enables it",
     "--version\t\t: print version and exit",
-#ifdef ENABLE_DEBUG
+    #ifdef ENABLE_DEBUG
     "--debug\t\t: enable debug log output to stderr",
     "--force-target <x,y>\t: force neko to go to the specified coordinates",
-#endif
+    #endif
+    "",
+    "Options can also be set in ~/.config/strayneko/config (see strayneko(6)).",
     NULL
 };
 
@@ -55,164 +58,99 @@ Usage(void)
     }
 }
 
+static void
+UnknownOption(const char *arg)
+{
+    fprintf(stderr, "%s: Unknown option \"%s\".\n", ProgramName, arg);
+    Usage();
+    exit(1);
+}
+
 void
 GetArguments(int argc, char *argv[], char *theDisplayName)
 {
-    int ArgCounter;
-    long value;
+    char error[256];
 
     theDisplayName[0] = '\0';
 
-    for (ArgCounter = 0; ArgCounter < argc; ArgCounter++) {
-        if (strcmp(argv[ArgCounter], "--help") == 0 ||
-            strcmp(argv[ArgCounter], "-h") == 0) {
+    /* --help and --version must work even if the config file is broken. */
+    for (int i = 0; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
             Usage();
             exit(0);
-
-        } else if (strcmp(argv[ArgCounter], "--version") == 0) {
+        }
+        if (strcmp(argv[i], "--version") == 0) {
             printf("strayneko %s\n", STRAYNEKO_VERSION);
             exit(0);
+        }
+    }
 
-        } else if (strcmp(argv[ArgCounter], "--monitor") == 0) {
-            ArgCounter++;
-            if (ArgCounter >= argc) {
-                fprintf(stderr, "%s: --monitor option error.\n", ProgramName);
-                exit(1);
-            }
-            if (!ParseLongOption(argv[ArgCounter], 0, &value)) {
-                fprintf(stderr, "%s: --monitor option error.\n", ProgramName);
-                exit(1);
-            }
-            if (value > INT_MAX) {
-                fprintf(stderr, "%s: --monitor value is too large.\n", ProgramName);
-                exit(1);
-            }
-            Config.restrict_monitor = (int)value;
+    /* Settings come from the configuration file first; the command line
+     *      overrides it. Whatever is still unset is filled in later from X
+     *      resources and defaults. */
+    LoadConfigFile();
 
-        } else if (strcmp(argv[ArgCounter], "--scale") == 0) {
-            ArgCounter++;
-            if (ArgCounter >= argc) {
-                fprintf(stderr, "%s: --scale option error.\n", ProgramName);
-                exit(1);
-            }
-            if (!ParseLongOption(argv[ArgCounter], 1, &value) ||
-                value > SPRITE_MAX_SCALE) {
-                fprintf(stderr, "%s: --scale must be between 1 and %d.\n",
-                        ProgramName, SPRITE_MAX_SCALE);
-                exit(1);
-                }
-                Config.scale = (int)value;
+    for (int i = 0; i < argc; i++) {
+        const char *arg = argv[i];
+        const char *name;
+        const char *value = "true";
+        int takes_value;
 
-        } else if (strcmp(argv[ArgCounter], "--speed") == 0) {
-            ArgCounter++;
-            if (ArgCounter >= argc) {
-                fprintf(stderr, "%s: --speed option error.\n", ProgramName);
-                exit(1);
-            }
-            if (!ParseDoubleOption(
-                argv[ArgCounter], 0.0, &Config.speed)) {
-                fprintf(stderr, "%s: --speed option error.\n", ProgramName);
-                exit(1);
-            }
-
-        } else if (strcmp(argv[ArgCounter], "--time") == 0) {
-            ArgCounter++;
-            if (ArgCounter >= argc) {
-                fprintf(stderr, "%s: --time option error.\n", ProgramName);
-                exit(1);
-            }
-            if (!ParseLongOption(argv[ArgCounter], 1, &value)) {
-                fprintf(stderr, "%s: --time option error.\n", ProgramName);
-                exit(1);
-            }
-            if (value > INT_MAX) {
-                fprintf(stderr, "%s: --time value is too large.\n", ProgramName);
-                exit(1);
-            }
-            Config.interval_time = (int)value;
-
-        } else if (strcmp(argv[ArgCounter], "--fg") == 0 ||
-                   strcmp(argv[ArgCounter], "--foreground") == 0) {
-            ArgCounter++;
-            if (ArgCounter >= argc) {
-                fprintf(stderr, "%s: --fg option error.\n", ProgramName);
-                exit(1);
-            }
-            Config.foreground = argv[ArgCounter];
-
-        } else if (strcmp(argv[ArgCounter], "--bg") == 0 ||
-                   strcmp(argv[ArgCounter], "--background") == 0) {
-            ArgCounter++;
-            if (ArgCounter >= argc) {
-                fprintf(stderr, "%s: --bg option error.\n", ProgramName);
-                exit(1);
-            }
-            Config.background = argv[ArgCounter];
-
-        } else if (strcmp(argv[ArgCounter], "--noshape") == 0) {
-            Config.no_shape = True;
-
-        } else if (strcmp(argv[ArgCounter], "--bed") == 0) {
-            Bed.enabled = True;
-
-#ifdef ENABLE_DEBUG
-        } else if (strcmp(argv[ArgCounter], "--debug") == 0) {
+        #ifdef ENABLE_DEBUG
+        if (strcmp(arg, "--debug") == 0) {
             DebugMode = 1;
-        } else if (strcmp(argv[ArgCounter], "--force-target") == 0) {
-            ArgCounter++;
-            if (ArgCounter >= argc) {
+            continue;
+        }
+
+        if (strcmp(arg, "--force-target") == 0) {
+            int fx, fy;
+            char extra;
+
+            if (++i >= argc) {
                 fprintf(stderr, "%s: --force-target option error. Expected format x,y\n", ProgramName);
                 exit(1);
             }
-            {
-                int fx, fy;
-                char extra;
-                if (sscanf(argv[ArgCounter], "%d,%d%c", &fx, &fy, &extra) != 2) {
-                    fprintf(stderr, "%s: --force-target value is invalid. Expected x,y\n", ProgramName);
+            if (sscanf(argv[i], "%d,%d%c", &fx, &fy, &extra) != 2) {
+                fprintf(stderr, "%s: --force-target value is invalid. Expected x,y\n", ProgramName);
+                exit(1);
+            }
+            ForceTargetFlag = 1;
+            ForceTargetX = fx;
+            ForceTargetY = fy;
+            continue;
+        }
+        #endif
+
+        if (strncmp(arg, "--", 2) != 0) {
+            UnknownOption(arg);
+        }
+        name = arg + 2;
+
+        /* "--no-bed" turns a switch off. */
+        if (strncmp(name, "no-", 3) == 0 &&
+            ConfigOptionTakesValue(name + 3) == 0) {
+            name += 3;
+        value = "false";
+            }
+
+            takes_value = ConfigOptionTakesValue(name);
+            if (takes_value < 0) {
+                UnknownOption(arg);
+            }
+
+            if (takes_value) {
+                if (++i >= argc) {
+                    fprintf(stderr, "%s: %s option requires a value.\n",
+                            ProgramName, arg);
                     exit(1);
                 }
-                ForceTargetFlag = 1;
-                ForceTargetX = fx;
-                ForceTargetY = fy;
+                value = argv[i];
             }
-#endif
-        } else if (strcmp(argv[ArgCounter], "--min-wait") == 0) {
-            ArgCounter++;
-            if (ArgCounter >= argc) {
-                fprintf(stderr, "%s: --min-wait option error.\n", ProgramName);
-                exit(1);
-            }
-            if (!ParseLongOption(argv[ArgCounter], 0, &value)) {
-                fprintf(stderr, "%s: --min-wait option error.\n", ProgramName);
-                exit(1);
-            }
-            if (value > INT_MAX / 2) {
-                fprintf(stderr, "%s: --min-wait value is too large.\n", ProgramName);
-                exit(1);
-            }
-            Config.min_wait = (int)value;
 
-        } else if (strcmp(argv[ArgCounter], "--max-wait") == 0) {
-            ArgCounter++;
-            if (ArgCounter >= argc) {
-                fprintf(stderr, "%s: --max-wait option error.\n", ProgramName);
+            if (!ConfigSetOption(&Config, name, value, error, sizeof(error))) {
+                fprintf(stderr, "%s: %s\n", ProgramName, error);
                 exit(1);
             }
-            if (!ParseLongOption(argv[ArgCounter], 0, &value)) {
-                fprintf(stderr, "%s: --max-wait option error.\n", ProgramName);
-                exit(1);
-            }
-            if (value > INT_MAX / 2) {
-                fprintf(stderr, "%s: --max-wait value is too large.\n", ProgramName);
-                exit(1);
-            }
-            Config.max_wait = (int)value;
-
-        } else {
-            fprintf(stderr, "%s: Unknown option \"%s\".\n", ProgramName, argv[ArgCounter]);
-            Usage();
-            exit(1);
-        }
     }
 
     if (Config.max_wait < Config.min_wait) {
@@ -220,9 +158,7 @@ GetArguments(int argc, char *argv[], char *theDisplayName)
         exit(1);
     }
 
-    if (strlen(theDisplayName) < 1) {
-        theDisplayName[0] = '\0';
-    }
+    Bed.enabled = Config.bed ? True : False;
 }
 
 int

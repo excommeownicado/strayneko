@@ -123,6 +123,24 @@ strayneko --min-wait 10 --max-wait 100
 
 </details>
 
+## Configuration
+
+Instead of typing options every time, put them in `~/.config/strayneko/config`
+(or `$XDG_CONFIG_HOME/strayneko/config`), one `name = value` per line:
+
+```ini
+# ~/.config/strayneko/config
+scale = 2
+speed = 10
+bg = white
+bed = true
+min-wait = 10
+```
+
+Names are the command-line options without the leading dashes. Switches take
+`true` or `false`. Command-line options override the file; use `--no-bed` to
+turn off a switch that the file enables.
+
 ## Credits
 
 This project is based on **oneko 1.2.sakura.5**.

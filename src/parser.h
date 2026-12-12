@@ -13,4 +13,10 @@ int ParseDoubleOption(
     double *result
 );
 
+/* Accepts true/false, yes/no, on/off and 1/0 (lowercase). */
+int ParseBoolOption(
+    const char *value,
+    int *result
+);
+
 #endif /* STRAYNEKO_PARSER_H */

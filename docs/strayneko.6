@@ -14,6 +14,7 @@ strayneko \- desktop pet that wanders around your screen
 [\fB--min-wait\fP \fIseconds\fP]
 [\fB--max-wait\fP \fIseconds\fP]
 [\fB--bed\fP]
+[\fB--no-bed\fP]
 [\fB--fg\fP \fIcolor\fP]
 [\fB--bg\fP \fIcolor\fP]
 [\fB--noshape\fP]
@@ -94,6 +95,42 @@ Enables verbose debug logging.
 .BI --force-target " x,y"
 Forces the cat to move toward the specified coordinates.
 Intended for debugging and testing only.
+
+.SH CONFIGURATION FILE
+Options can be stored in
+.I $XDG_CONFIG_HOME/strayneko/config
+(by default
+.IR ~/.config/strayneko/config ).
+Every line is either empty, a comment starting with
+.BR # ,
+or a setting of the form
+.IR name " = " value ,
+where
+.I name
+is an option name without the leading dashes.
+Switches such as
+.B bed
+and
+.B noshape
+take
+.BR true " or " false .
+.PP
+Command-line options override the file, and the file overrides X resources.
+A mistake in the file is reported with its line number and stops the program.
+The position of the bed is kept separately, in
+.IR bedpos ,
+in the same directory.
+.PP
+Example:
+.PP
+.nf
+# ~/.config/strayneko/config
+scale = 2
+speed = 10
+bg = white
+bed = true
+min-wait = 10
+.fi
 
 .SH X RESOURCES
 

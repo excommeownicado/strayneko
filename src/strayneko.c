@@ -17,8 +17,6 @@ BedData Bed = {
 };
 
 ConfigData Config = {
-    .foreground = NULL,
-    .background = NULL,
     .interval_time = 0L,
     .speed = 0.0,
     .no_shape = NOTDEFINED,
