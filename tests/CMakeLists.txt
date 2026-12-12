@@ -25,3 +25,11 @@ add_neko_test(test_pet
     ${PROJECT_SOURCE_DIR}/src/geometry.c
 )
 target_link_libraries(test_pet PRIVATE m)
+
+add_neko_test(test_sprites
+    test_sprites.c
+    ${PROJECT_SOURCE_DIR}/src/sprites.c
+)
+target_include_directories(test_sprites PRIVATE
+    ${PROJECT_SOURCE_DIR}/resources
+)

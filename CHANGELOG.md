@@ -37,6 +37,7 @@ All notable changes to this project are documented here.
 * Monitor geometry no longer depends on global state and is built without X11 in tests.
 * A system without XRandR monitor information is now handled as a single full-screen monitor.
 * Moved the cat's behaviour into a separate module independent of X11, with injected time and random numbers.
+* Moved sprite data and animation tables into a separate module with compile-time size checks and tests.
 
 ## [1.0.2]
 

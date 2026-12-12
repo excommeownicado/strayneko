@@ -3,6 +3,7 @@
 
 #include "geometry.h"
 #include "pet.h"
+#include "sprites.h"
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -32,56 +33,11 @@
 
 #define IsTrue(str) (strcmp((str), "true") == 0)
 
-typedef enum {
-    SPRITE_MATI2,
-    SPRITE_JARE2,
-    SPRITE_KAKI1,
-    SPRITE_KAKI2,
-    SPRITE_MATI3,
-    SPRITE_SLEEP1,
-    SPRITE_SLEEP2,
-    SPRITE_AWAKE,
-
-    SPRITE_UP1,
-    SPRITE_UP2,
-    SPRITE_DOWN1,
-    SPRITE_DOWN2,
-    SPRITE_LEFT1,
-    SPRITE_LEFT2,
-    SPRITE_RIGHT1,
-    SPRITE_RIGHT2,
-
-    SPRITE_UPLEFT1,
-    SPRITE_UPLEFT2,
-    SPRITE_UPRIGHT1,
-    SPRITE_UPRIGHT2,
-    SPRITE_DOWNLEFT1,
-    SPRITE_DOWNLEFT2,
-    SPRITE_DOWNRIGHT1,
-    SPRITE_DOWNRIGHT2,
-
-    SPRITE_UPTOGI1,
-    SPRITE_UPTOGI2,
-    SPRITE_DOWNTOGI1,
-    SPRITE_DOWNTOGI2,
-    SPRITE_LEFTTOGI1,
-    SPRITE_LEFTTOGI2,
-    SPRITE_RIGHTTOGI1,
-    SPRITE_RIGHTTOGI2,
-
-    SPRITE_COUNT
-} SpriteID;
-
 typedef struct {
     GC gc;
     Pixmap pixmap;
     Pixmap mask;
 } Sprite;
-
-typedef struct {
-    const unsigned char *bits;
-    const unsigned char *mask_bits;
-} SpriteData;
 
 /* What was last drawn on screen; used to skip redundant redraws. */
 typedef struct {
