@@ -37,6 +37,7 @@ static char *message[] = {
     "--no-bed\t\t: hide the bed even if the configuration file enables it",
     "--enable-autostart\t: start strayneko automatically at login, then exit",
     "--disable-autostart\t: stop starting strayneko at login, then exit",
+    "--write-config\t\t: create the configuration file template, then exit",
     "--version\t\t: print version and exit",
     #ifdef ENABLE_DEBUG
     "--debug\t\t: enable debug log output to stderr",
@@ -90,6 +91,9 @@ GetArguments(int argc, char *argv[], char *theDisplayName)
         }
         if (strcmp(argv[i], "--disable-autostart") == 0) {
             exit(DisableAutostart());
+        }
+        if (strcmp(argv[i], "--write-config") == 0) {
+            exit(WriteConfigFile());
         }
     }
 

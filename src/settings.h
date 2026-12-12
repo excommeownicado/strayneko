@@ -54,4 +54,8 @@ int ConfigLoadStream(
     size_t error_size
 );
 
+/* Writes a configuration file in which every setting is listed with its
+ default value, commented out. Retur*ns 1 on success, 0 on a write error. */
+int ConfigWriteTemplate(FILE *stream);
+
 #endif /* STRAYNEKO_SETTINGS_H */

@@ -24,22 +24,37 @@ typedef struct {
     const char *name;
     Option option;
     int takes_value;
+    const char *description;   /* NULL for alternative names */
+    const char *example;       /* value shown in the template */
 } OptionDef;
 
-/* Every option name that can appear on the command line or in the file. */
+/* Every option name that can appear on the command line or in the file,
+ * in the order they are listed in the configuration file template.
+ * Entries without a description are alternative names and are left out
+ * of the template. */
 static const OptionDef Options[] = {
-    { "fg",         OPT_FOREGROUND, 1 },
-    { "foreground", OPT_FOREGROUND, 1 },
-    { "bg",         OPT_BACKGROUND, 1 },
-    { "background", OPT_BACKGROUND, 1 },
-    { "time",       OPT_TIME,       1 },
-    { "speed",      OPT_SPEED,      1 },
-    { "scale",      OPT_SCALE,      1 },
-    { "monitor",    OPT_MONITOR,    1 },
-    { "min-wait",   OPT_MIN_WAIT,   1 },
-    { "max-wait",   OPT_MAX_WAIT,   1 },
-    { "bed",        OPT_BED,        0 },
-    { "noshape",    OPT_NOSHAPE,    0 }
+    { "scale", OPT_SCALE, 1,
+      "Enlarge the cat and the bed by an integer factor, 1 to 8", "1" },
+    { "speed", OPT_SPEED, 1,
+      "Maximum distance moved per tick at scale 1, in pixels", "13" },
+    { "time", OPT_TIME, 1,
+      "Animation interval in microseconds", "125000" },
+    { "min-wait", OPT_MIN_WAIT, 1,
+      "Minimum idle time between walks, in seconds", "20" },
+    { "max-wait", OPT_MAX_WAIT, 1,
+      "Maximum idle time between walks, in seconds", "150" },
+    { "fg", OPT_FOREGROUND, 1,
+      "Color of the outline", "black" },
+    { "foreground", OPT_FOREGROUND, 1, NULL, NULL },
+    { "bg", OPT_BACKGROUND, 1,
+      "Color of the body", "white" },
+    { "background", OPT_BACKGROUND, 1, NULL, NULL },
+    { "bed", OPT_BED, 0,
+      "Show a draggable bed (true or false)", "false" },
+    { "monitor", OPT_MONITOR, 1,
+      "Restrict the cat to one monitor; 0 is the first", "0" },
+    { "noshape", OPT_NOSHAPE, 0,
+      "Disable the X11 SHAPE extension (true or false)", "false" }
 };
 
 static const OptionDef *
@@ -275,4 +290,31 @@ ConfigLoadStream(ConfigData *config, FILE *stream, int *error_line,
     }
 
     return 1;
+}
+
+int
+ConfigWriteTemplate(FILE *stream)
+{
+    if (fputs("# strayneko configuration\n"
+        "#\n"
+        "# Remove the leading \"# \" from a setting to enable it.\n"
+        "# Comments must be on their own lines, not after a value.\n",
+        stream) == EOF) {
+        return 0;
+        }
+
+        for (size_t i = 0; i < sizeof(Options) / sizeof(Options[0]); i++) {
+            const OptionDef *def = &Options[i];
+
+            if (def->description == NULL) {
+                continue;
+            }
+
+            if (fprintf(stream, "\n# %s\n# %s = %s\n",
+                def->description, def->name, def->example) < 0) {
+                return 0;
+                }
+        }
+
+        return 1;
 }

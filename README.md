@@ -125,6 +125,9 @@ strayneko --min-wait 10 --max-wait 100
 
 ## Configuration
 
+The quickest way to start is `strayneko --write-config`: it creates the file
+with every setting listed and commented out. An existing file is never overwritten.
+
 Instead of typing options every time, put them in `~/.config/strayneko/config`
 (or `$XDG_CONFIG_HOME/strayneko/config`), one `name = value` per line:
 

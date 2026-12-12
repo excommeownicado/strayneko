@@ -395,3 +395,55 @@ DisableAutostart(void)
 
     return 0;
 }
+
+/* Creates the configuration file from the template. An existing file is
+ *  never overwritten. Returns the exit code of the program. */
+int
+WriteConfigFile(void)
+{
+    char *path = GetConfigPath("config");
+    FILE *file;
+
+    if (path == NULL) {
+        fprintf(stderr, "%s: cannot find the configuration directory "
+        "(HOME is not set).\n", ProgramName);
+        return 1;
+    }
+
+    if (!MakeDirectoryPath(path)) {
+        fprintf(stderr, "%s: cannot create the directory for %s.\n",
+                ProgramName, path);
+        return 1;
+    }
+
+    /* "x" makes fopen fail if the file already exists. */
+    file = fopen(path, "wx");
+    if (file == NULL) {
+        if (errno == EEXIST) {
+            fprintf(stderr, "%s: %s already exists; not overwriting it.\n",
+                    ProgramName, path);
+        } else {
+            fprintf(stderr, "%s: cannot write %s: %s\n",
+                    ProgramName, path, strerror(errno));
+        }
+        return 1;
+    }
+
+    if (!ConfigWriteTemplate(file)) {
+        fclose(file);
+        remove(path);
+        fprintf(stderr, "%s: cannot write %s.\n", ProgramName, path);
+        return 1;
+    }
+
+    if (fclose(file) != 0) {
+        remove(path);
+        fprintf(stderr, "%s: cannot write %s.\n", ProgramName, path);
+        return 1;
+    }
+
+    printf("Created %s\n", path);
+    printf("Remove the leading \"# \" from a setting to enable it.\n");
+
+    return 0;
+}

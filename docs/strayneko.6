@@ -19,6 +19,7 @@ strayneko \- desktop pet that wanders around your screen
 [\fB--bg\fP \fIcolor\fP]
 [\fB--noshape\fP]
 [\fB--enable-autostart\fP | \fB--disable-autostart\fP]
+[\fB--write-config\fP]
 
 .SH DESCRIPTION
 .B strayneko
@@ -61,6 +62,12 @@ Options are taken from the configuration file.
 .TP
 .B --disable-autostart
 Remove that entry and exit.
+
+.TP
+.B --write-config
+Create the configuration file with every setting listed, commented out, with
+its default value, and exit.
+An existing file is never overwritten.
 
 .TP
 .BI --monitor " number"

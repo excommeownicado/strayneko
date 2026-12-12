@@ -114,6 +114,7 @@ void GetResources(void);
 void LoadConfigFile(void);
 int EnableAutostart(void);
 int DisableAutostart(void);
+int WriteConfigFile(void);
 void SetupColors(void);
 void InitMonitors(void);
 void PlaceBedOnMonitor(void);

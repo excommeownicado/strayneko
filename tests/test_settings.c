@@ -297,6 +297,77 @@ TestFileErrors(void)
     assert(line == 1);
 }
 
+static void
+TestTemplate(void)
+{
+    static const char *const names[] = {
+        "scale", "speed", "time", "min-wait", "max-wait",
+        "fg", "bg", "bed", "monitor", "noshape"
+    };
+    ConfigData config = Fresh();
+    char error[256] = "";
+    char settings[2048] = "\n";
+    char line[512];
+    size_t used = strlen(settings);
+    int error_line = 0;
+    int ok;
+    FILE *file = tmpfile();
+
+    if (file == NULL) {
+        perror("tmpfile");
+        abort();
+    }
+
+    ok = ConfigWriteTemplate(file);
+    assert(ok);
+
+    /* as written, every setting is commented out: nothing changes */
+    rewind(file);
+    ok = ConfigLoadStream(&config, file, &error_line, error, sizeof(error));
+    assert(ok);
+    assert(config.scale == 0);
+    assert(config.foreground[0] == '\0');
+    assert(config.no_shape == -1);
+
+    /* collect the settings with the comment mark removed */
+    rewind(file);
+    while (fgets(line, sizeof(line), file) != NULL) {
+        if (strncmp(line, "# ", 2) == 0 && strstr(line, " = ") != NULL) {
+            int length = snprintf(settings + used, sizeof(settings) - used,
+                                  "%s", line + 2);
+
+            if (length < 0 || (size_t)length >= sizeof(settings) - used) {
+                abort();
+            }
+            used += (size_t)length;
+        }
+    }
+    fclose(file);
+
+    /* every option is in the template */
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        char pattern[32];
+
+        snprintf(pattern, sizeof(pattern), "\n%s = ", names[i]);
+        assert(strstr(settings, pattern) != NULL);
+    }
+
+    /* with the comment marks removed, all of them are valid defaults */
+    config = Fresh();
+    ok = Load(&config, settings, &error_line, error, sizeof(error));
+    assert(ok);
+    assert(config.scale == 1);
+    assert(config.speed == 13.0);
+    assert(config.interval_time == 125000);
+    assert(config.min_wait == 20);
+    assert(config.max_wait == 150);
+    assert(strcmp(config.foreground, "black") == 0);
+    assert(strcmp(config.background, "white") == 0);
+    assert(config.bed == 0);
+    assert(config.restrict_monitor == 0);
+    assert(config.no_shape == 0);
+}
+
 int
 main(void)
 {
@@ -307,6 +378,7 @@ main(void)
     TestValuesAreStored();
     TestFile();
     TestFileErrors();
+    TestTemplate();
 
     printf("settings tests passed\n");
 
