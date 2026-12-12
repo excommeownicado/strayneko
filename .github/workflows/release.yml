@@ -75,6 +75,7 @@ jobs:
             --prefix /usr --destdir "$tmp/root"
           test -x "$tmp/root/usr/bin/strayneko"
           "$tmp/root/usr/bin/strayneko" --help
+          "$tmp/root/usr/bin/strayneko" --version | grep -qx "strayneko ${VERSION}"
           "$tmp/root/usr/bin/strayneko-uninstall" \
             --prefix /usr --destdir "$tmp/root"
           test ! -e "$tmp/root/usr/bin/strayneko"
