@@ -18,3 +18,10 @@ add_neko_test(test_geometry
     test_geometry.c
     ${PROJECT_SOURCE_DIR}/src/geometry.c
 )
+
+add_neko_test(test_pet
+    test_pet.c
+    ${PROJECT_SOURCE_DIR}/src/pet.c
+    ${PROJECT_SOURCE_DIR}/src/geometry.c
+)
+target_link_libraries(test_pet PRIVATE m)

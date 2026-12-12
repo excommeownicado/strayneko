@@ -7,7 +7,7 @@ All notable changes to this project are documented here.
 ### Added
 
 * Added the `--version` option.
-* Added tests for monitor geometry and more parser tests.
+* Added tests for monitor geometry, more parser tests and tests for the cat's behaviour.
 
 ### Changed
 
