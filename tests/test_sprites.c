@@ -1,9 +1,19 @@
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "sprites.h"
 
 #define BITMAP_BYTES ((BITMAP_WIDTH / 8) * BITMAP_HEIGHT)
+
+/* Prints a message and stops the test. abort() is used instead of
+ *  assert(0) so that static analysers know execution cannot continue. */
+static void
+Fail(const char *message, int index)
+{
+    fprintf(stderr, "sprite %d: %s\n", index, message);
+    abort();
+}
 
 /* A drawn pixel outside the mask would be invisible on screen. */
 static int
@@ -34,18 +44,15 @@ static void
 CheckData(const SpriteData *data, int index)
 {
     if (data == NULL || data->bits == NULL || data->mask_bits == NULL) {
-        fprintf(stderr, "sprite %d: missing data\n", index);
-        assert(0);
+        Fail("missing data", index);
     }
 
     if (!BitsInsideMask(data)) {
-        fprintf(stderr, "sprite %d: picture is not inside its mask\n", index);
-        assert(0);
+        Fail("picture is not inside its mask", index);
     }
 
     if (!NotEmpty(data->bits) || !NotEmpty(data->mask_bits)) {
-        fprintf(stderr, "sprite %d: empty picture or mask\n", index);
-        assert(0);
+        Fail("empty picture or mask", index);
     }
 }
 
@@ -82,8 +89,7 @@ TestAnimation(void)
     /* no sprite may be left unused */
     for (int i = 0; i < SPRITE_COUNT; i++) {
         if (!used[i]) {
-            fprintf(stderr, "sprite %d is never shown\n", i);
-            assert(0);
+            Fail("is never shown", i);
         }
     }
 
