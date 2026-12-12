@@ -156,8 +156,8 @@ TargetEdgeState(const Pet *pet, const PetEnv *env)
 
     if (monitor < 0) {
         monitor = FindMonitorFor(env->layout,
-                                 pet->x + BITMAP_WIDTH / 2,
-                                 pet->y + BITMAP_HEIGHT / 2);
+                                 pet->x + env->sprite_width / 2,
+                                 pet->y + env->sprite_height / 2);
     }
 
     if (monitor < 0) {
@@ -165,7 +165,7 @@ TargetEdgeState(const Pet *pet, const PetEnv *env)
     }
 
     bounds = GetMonitorBounds(env->layout, monitor,
-                              BITMAP_WIDTH, BITMAP_HEIGHT);
+                              env->sprite_width, env->sprite_height);
 
     if (pet->target_y == bounds.min_y) {
         return NEKO_U_TOGI;
@@ -200,8 +200,8 @@ ClampTarget(Pet *pet, const PetEnv *env)
 
     if (monitor < 0) {
         monitor = FindMonitorFor(env->layout,
-                                 pet->x + BITMAP_WIDTH / 2,
-                                 pet->y + BITMAP_HEIGHT / 2);
+                                 pet->x + env->sprite_width / 2,
+                                 pet->y + env->sprite_height / 2);
     }
 
     if (monitor < 0) {
@@ -209,7 +209,7 @@ ClampTarget(Pet *pet, const PetEnv *env)
     }
 
     bounds = GetMonitorBounds(env->layout, monitor,
-                              BITMAP_WIDTH, BITMAP_HEIGHT);
+                              env->sprite_width, env->sprite_height);
 
     pet->target_x = ClampInt(pet->target_x, bounds.min_x, bounds.max_x);
     pet->target_y = ClampInt(pet->target_y, bounds.min_y, bounds.max_y);
@@ -235,7 +235,7 @@ ConstrainToMonitor(Pet *pet, const PetEnv *env)
     }
 
     bounds = GetMonitorBounds(env->layout, monitor,
-                              BITMAP_WIDTH, BITMAP_HEIGHT);
+                              env->sprite_width, env->sprite_height);
 
     pet->x = ClampInt(pet->x, bounds.min_x, bounds.max_x);
     pet->y = ClampInt(pet->y, bounds.min_y, bounds.max_y);
@@ -256,7 +256,7 @@ PickRandomTarget(Pet *pet, const PetEnv *env)
     }
 
     bounds = GetMonitorBounds(env->layout, monitor,
-                              BITMAP_WIDTH, BITMAP_HEIGHT);
+                              env->sprite_width, env->sprite_height);
 
     pet->target_x = bounds.min_x +
     RngRange(env->rng, bounds.max_x - bounds.min_x + 1);
@@ -274,7 +274,7 @@ PickNearbyTarget(Pet *pet, const PetEnv *env, int radius)
         int x = pet->x + RngRange(env->rng, radius * 2 + 1) - radius;
         int y = pet->y + RngRange(env->rng, radius * 2 + 1) - radius;
 
-        if (RectOnMonitor(env->layout, x, y, BITMAP_WIDTH, BITMAP_HEIGHT)) {
+        if (RectOnMonitor(env->layout, x, y, env->sprite_width, env->sprite_height)) {
             pet->target_x = x;
             pet->target_y = y;
             PET_LOG(env, "PickNearbyTarget: target=(%d,%d) tries=%d\n",
@@ -304,7 +304,7 @@ ChooseTarget(Pet *pet, const PetEnv *env)
             pet->target_y = env->bed_y;
             pet->going_to_bed = 1;
         } else if (r < (env->bed_enabled ? 55 : 40)) {
-            PickNearbyTarget(pet, env, 300);
+            PickNearbyTarget(pet, env, 300 * env->sprite_width / BITMAP_WIDTH);
         } else if (r < (env->bed_enabled ? 85 : 70)) {
             PickRandomTarget(pet, env);
         } else {
@@ -442,12 +442,12 @@ Think(Pet *pet, const PetEnv *env)
 static int
 ChooseStopNextState(const Pet *pet, const PetEnv *env)
 {
-    int max_x = env->screen_width > BITMAP_WIDTH
-    ? env->screen_width - BITMAP_WIDTH
+    int max_x = env->screen_width > env->sprite_width
+    ? env->screen_width - env->sprite_width
     : 0;
 
-    int max_y = env->screen_height > BITMAP_HEIGHT
-    ? env->screen_height - BITMAP_HEIGHT
+    int max_y = env->screen_height > env->sprite_height
+    ? env->screen_height - env->sprite_height
     : 0;
 
     int edge_state = TargetEdgeState(pet, env);

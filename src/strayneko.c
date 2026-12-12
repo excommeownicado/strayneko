@@ -127,12 +127,15 @@ MakePetEnv(Rng *rng)
     env.layout = &ScreenLayout;
     env.screen_width = (int)WindowWidth;
     env.screen_height = (int)WindowHeight;
+    env.sprite_width = SPRITE_WIDTH;
+    env.sprite_height = SPRITE_HEIGHT;
 
     env.bed_enabled = Bed.enabled;
     env.bed_x = Bed.x;
     env.bed_y = Bed.y;
 
-    env.speed = Config.speed;
+    /* --speed is given for scale 1; a bigger cat runs proportionally faster. */
+    env.speed = Config.speed * Config.scale;
     env.min_wait = Config.min_wait;
     env.max_wait = Config.max_wait;
 

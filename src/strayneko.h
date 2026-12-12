@@ -31,6 +31,10 @@
 #define MAXDISPLAYNAME (64 + 5)
 #define NOTDEFINED (-1)
 
+/* On-screen size of the cat and the bed, in pixels. */
+#define SPRITE_WIDTH (BITMAP_WIDTH * Config.scale)
+#define SPRITE_HEIGHT (BITMAP_HEIGHT * Config.scale)
+
 #define IsTrue(str) (strcmp((str), "true") == 0)
 
 typedef struct {
@@ -77,6 +81,9 @@ typedef struct {
     int max_wait;
 
     int restrict_monitor;
+
+    /* Enlargement factor; 0 means "not set yet" (the default is 1). */
+    int scale;
 } ConfigData;
 
 extern NekoView View;

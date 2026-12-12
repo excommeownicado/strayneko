@@ -52,6 +52,10 @@ typedef struct {
     int screen_width;
     int screen_height;
 
+    /* On-screen size of the cat in pixels (BITMAP_WIDTH * scale). */
+    int sprite_width;
+    int sprite_height;
+
     int bed_enabled;
     int bed_x;
     int bed_y;

@@ -8,6 +8,7 @@ strayneko \- desktop pet that wanders around your screen
 [\fB--help\fP]
 [\fB--version\fP]
 [\fB--monitor\fP \fIn\fP]
+[\fB--scale\fP \fIfactor\fP]
 [\fB--time\fP \fImicroseconds\fP]
 [\fB--speed\fP \fIpixels\fP]
 [\fB--min-wait\fP \fIseconds\fP]
@@ -44,13 +45,21 @@ Show a draggable bed that the cat may occasionally visit.
 Restrict the cat and bed to the specified XRandR monitor.
 
 .TP
+.BI --scale " factor"
+Enlarge the cat and the bed by an integer factor from 1 to 8.
+The default is 1.
+
+.TP
 .BI --time " microseconds"
 Set the animation interval.
 The default is 125000 microseconds.
 
 .TP
 .BI --speed " pixels"
-Set the maximum distance moved in one animation tick.
+Set the maximum distance moved in one animation tick at scale 1.
+It is multiplied by the
+.B --scale
+factor, so a bigger cat runs proportionally faster.
 The default is 13 pixels.
 
 .TP
@@ -100,6 +109,10 @@ Animation interval in microseconds.
 .TP
 .B speed
 Movement speed in pixels.
+
+.TP
+.B scale
+Enlargement factor, from 1 to 8.
 
 .TP
 .B noshape

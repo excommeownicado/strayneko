@@ -8,6 +8,8 @@ All notable changes to this project are documented here.
 
 * Added the `--version` option.
 * Added tests for monitor geometry, more parser tests and tests for the cat's behaviour.
+* Added the `--scale` option (and the `scale` X resource) to enlarge the cat and the bed.
+* The speed and the walking distance now scale together with the cat's size.
 
 ### Changed
 

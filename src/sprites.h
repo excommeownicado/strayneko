@@ -61,4 +61,15 @@ const SpriteData *SpriteBed(void);
  bit of tick matters). An inva*lid state is treated as NEKO_STOP. */
 SpriteID SpriteForState(int state, int tick);
 
+/* The largest supported enlargement factor. */
+#define SPRITE_MAX_SCALE 8
+
+/* Returns a copy of a BITMAP_WIDTH x BITMAP_HEIGHT bitmap enlarged `scale`
+ t imes in both directions: every pixel becomes a scale x scale block.*
+ The result has the same XBM format, (BITMAP_WIDTH * scale) x
+ (BITMAP_HEIGHT * scale) pixels, and must be released with free().
+ Returns NULL if bits is NULL, scale is out of 1..SPRITE_MAX_SCALE or
+ memory runs out. */
+unsigned char *SpriteScaleBitmap(const unsigned char *bits, int scale);
+
 #endif /* STRAYNEKO_SPRITES_H */

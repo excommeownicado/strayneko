@@ -62,6 +62,8 @@ MakeEnv(const Layout *layout, Rng *rng)
     env.layout = layout;
     env.screen_width = width;
     env.screen_height = height;
+    env.sprite_width = BITMAP_WIDTH;
+    env.sprite_height = BITMAP_HEIGHT;
     env.speed = SPEED;
     env.min_wait = 2;
     env.max_wait = 5;
@@ -256,6 +258,48 @@ TestTargetOutsideScreen(void)
             assert(frame.y >= 0 && frame.y <= 600 - BITMAP_HEIGHT);
         }
     }
+}
+
+static void
+TestScaledSprite(void)
+{
+    Layout layout = OneMonitor(800, 600);
+    const int size = BITMAP_WIDTH * 4;
+    Rng rng;
+    PetEnv env;
+    Pet pet;
+
+    RngSeed(&rng, 11);
+    env = MakeEnv(&layout, &rng);
+    env.sprite_width = size;
+    env.sprite_height = size;
+    env.speed = SPEED * 4;
+
+    /* normal wandering with a four times bigger cat */
+    PetInit(&pet, &env);
+
+    for (int i = 0; i < LONG_RUN; i++) {
+        PetFrame frame;
+
+        env.now = TimeAtStep(i);
+        frame = PetStep(&pet, &env);
+
+        assert(frame.x >= 0 && frame.x <= 800 - size);
+        assert(frame.y >= 0 && frame.y <= 600 - size);
+    }
+
+    /* a target outside the screen must stop the big cat at its edge */
+    pet = RestingPet(400, 300, START_TIME + 1000000);
+    pet.target_x = 5000;
+    pet.waiting = 0;
+
+    for (int i = 0; i < 500; i++) {
+        PetFrame frame = PetStep(&pet, &env);
+
+        assert(frame.x <= 800 - size);
+    }
+
+    assert(pet.x == 800 - size);
 }
 
 static void
@@ -488,6 +532,7 @@ main(void)
     TestInit();
     TestStaysOnScreen();
     TestTargetOutsideScreen();
+    TestScaledSprite();
     TestDeterminism();
     TestRestingChain();
     TestWakeAndWalk();

@@ -25,10 +25,11 @@ static char *message[] = {
     "",
     "Options are:",
     "--monitor <number>\t: neko appears on specified monitor",
+    "--scale <factor>\t: enlarge neko and bed by an integer factor, 1 to 8 (default: 1)",
     "--fg <color>\t\t: foreground color",
     "--bg <color>\t\t: background color",
     "--noshape\t\t: disable the X11 SHAPE extension",
-    "--speed <dots>",
+    "--speed <dots>\t\t: speed at scale 1; multiplied by --scale",
     "--time <microseconds>",
     "--min-wait <seconds>\t: set minimum idle time between walks (default: 20)",
     "--max-wait <seconds>\t: set maximum idle time between walks (default: 150)",
@@ -87,6 +88,20 @@ GetArguments(int argc, char *argv[], char *theDisplayName)
                 exit(1);
             }
             Config.restrict_monitor = (int)value;
+
+        } else if (strcmp(argv[ArgCounter], "--scale") == 0) {
+            ArgCounter++;
+            if (ArgCounter >= argc) {
+                fprintf(stderr, "%s: --scale option error.\n", ProgramName);
+                exit(1);
+            }
+            if (!ParseLongOption(argv[ArgCounter], 1, &value) ||
+                value > SPRITE_MAX_SCALE) {
+                fprintf(stderr, "%s: --scale must be between 1 and %d.\n",
+                        ProgramName, SPRITE_MAX_SCALE);
+                exit(1);
+                }
+                Config.scale = (int)value;
 
         } else if (strcmp(argv[ArgCounter], "--speed") == 0) {
             ArgCounter++;

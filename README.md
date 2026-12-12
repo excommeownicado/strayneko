@@ -98,6 +98,7 @@ Available command-line options:
 * `--speed` – sets neko's movement speed
 * `--time` – sets the interval between animation frames
 * `--monitor` – restricts neko to a specified monitor
+* `--scale` – enlarges neko and the bed by an integer factor (1–8), useful on high-resolution screens
 * `--noshape` – disables the X11 SHAPE extension (neko is drawn in a rectangular window)
 
 <details>

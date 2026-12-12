@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "sprites.h"
 
@@ -98,11 +99,63 @@ TestAnimation(void)
     assert(SpriteForState(NEKO_STATE_COUNT, 1) == SpriteForState(NEKO_STOP, 1));
 }
 
+static int
+GetPixel(const unsigned char *bits, int row_bytes, int x, int y)
+{
+    return (bits[y * row_bytes + x / 8] >> (x % 8)) & 1;
+}
+
+static void
+TestScaling(void)
+{
+    const int src_row_bytes = BITMAP_WIDTH / 8;
+
+    /* invalid arguments */
+    assert(SpriteScaleBitmap(NULL, 2) == NULL);
+    assert(SpriteScaleBitmap(SpriteBed()->bits, 0) == NULL);
+    assert(SpriteScaleBitmap(SpriteBed()->bits, -1) == NULL);
+    assert(SpriteScaleBitmap(SpriteBed()->bits, SPRITE_MAX_SCALE + 1) == NULL);
+
+    for (int i = 0; i < SPRITE_COUNT; i++) {
+        const unsigned char *src = SpriteGetData((SpriteID)i)->bits;
+
+        for (int scale = 1; scale <= SPRITE_MAX_SCALE; scale++) {
+            const int dst_width = BITMAP_WIDTH * scale;
+            const int dst_height = BITMAP_HEIGHT * scale;
+            const int dst_row_bytes = dst_width / 8;
+            unsigned char *scaled = SpriteScaleBitmap(src, scale);
+
+            if (scaled == NULL) {
+                Fail("scaling failed", i);
+            }
+
+            /* scale 1 is an exact copy */
+            if (scale == 1 &&
+                memcmp(scaled, src, (size_t)src_row_bytes * BITMAP_HEIGHT) != 0) {
+                Fail("scale 1 changed the bitmap", i);
+                }
+
+                /* every pixel of the result comes from the matching source pixel */
+                for (int y = 0; y < dst_height; y++) {
+                    for (int x = 0; x < dst_width; x++) {
+                        if (GetPixel(scaled, dst_row_bytes, x, y) !=
+                            GetPixel(src, src_row_bytes, x / scale, y / scale)) {
+                            Fail("wrong pixel in scaled bitmap", i);
+                            }
+                    }
+                }
+
+                free(scaled);
+        }
+    }
+}
+
 int
 main(void)
 {
     TestSpriteData();
     TestAnimation();
+    TestScaling();
 
     printf("sprites tests passed\n");
 

@@ -1,4 +1,5 @@
 #include "sprites.h"
+#include <stdlib.h>
 
 #include "bitmaps/neko/neko.include"
 #include "bitmaps/bed/bed.include"
@@ -114,4 +115,40 @@ SpriteForState(int state, int tick)
     }
 
     return AnimationPattern[state][tick & 1];
+}
+
+unsigned char *
+SpriteScaleBitmap(const unsigned char *bits, int scale)
+{
+    const int src_row_bytes = BITMAP_WIDTH / 8;
+    const int dst_width = BITMAP_WIDTH * scale;
+    const int dst_height = BITMAP_HEIGHT * scale;
+    const int dst_row_bytes = dst_width / 8;
+    unsigned char *scaled;
+
+    if (bits == NULL || scale < 1 || scale > SPRITE_MAX_SCALE) {
+        return NULL;
+    }
+
+    scaled = calloc((size_t)dst_row_bytes * (size_t)dst_height, 1);
+    if (scaled == NULL) {
+        return NULL;
+    }
+
+    /* XBM: rows are padded to whole bytes, the leftmost pixel of a byte
+     *      is its lowest bit. */
+    for (int y = 0; y < dst_height; y++) {
+        const unsigned char *src_row = bits + (y / scale) * src_row_bytes;
+        unsigned char *dst_row = scaled + y * dst_row_bytes;
+
+        for (int x = 0; x < dst_width; x++) {
+            int sx = x / scale;
+
+            if ((src_row[sx / 8] >> (sx % 8)) & 1) {
+                dst_row[x / 8] |= (unsigned char)(1u << (x % 8));
+            }
+        }
+    }
+
+    return scaled;
 }

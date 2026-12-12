@@ -145,6 +145,7 @@ void
 GetResources(void)
 {
     char *resource;
+    long scale;
 
     if (Config.foreground == NULL) {
         if ((resource = NekoGetDefault("foreground")) != NULL) {
@@ -174,6 +175,18 @@ GetResources(void)
         }
     }
 
+    if (Config.scale == 0) {
+        if ((resource = NekoGetDefault("scale")) != NULL) {
+            if (!ParseLongOption(resource, 1, &scale) ||
+                scale > SPRITE_MAX_SCALE) {
+                fprintf(stderr, "%s: scale resource must be between 1 and %d.\n",
+                        ProgramName, SPRITE_MAX_SCALE);
+                exit(1);
+                }
+                Config.scale = (int)scale;
+        }
+    }
+
     if (Config.no_shape == NOTDEFINED) {
         if ((resource = NekoGetDefault("noshape")) != NULL) {
             Config.no_shape = IsTrue(resource);
@@ -191,6 +204,9 @@ GetResources(void)
     }
     if (Config.speed == 0.0) {
         Config.speed = 13.0;
+        if (Config.scale == 0) {
+            Config.scale = 1;
+        }
     }
     if (Config.no_shape == NOTDEFINED) {
         Config.no_shape = False;
