@@ -49,8 +49,7 @@ volatile sig_atomic_t TerminationRequested = 0;
 
 Bool DontMapped = True;
 
-XRRMonitorInfo *Monitors = NULL;
-int MonitorCount = 0;
+Layout ScreenLayout = { .restrict_monitor = -1 };
 
 int ForceTargetFlag = 0;
 int ForceTargetX = 0;
@@ -80,36 +79,33 @@ double SinPiPer8Times3;
 double SinPiPer8;
 
 static int
+ClampInt(int value, int min, int max)
+{
+    if (value < min) {
+        return min;
+    }
+    return value > max ? max : value;
+}
+
+static int
 GetTargetEdgeTogiState(void)
 {
-    int monitor;
+    int monitor = FindMonitorFor(&ScreenLayout,
+                                 Neko.target_x, Neko.target_y);
     MonitorBounds bounds;
 
-    if (MonitorCount <= 0) {
-        bounds.min_x = 0;
-        bounds.min_y = 0;
-        bounds.max_x = WindowWidth > BITMAP_WIDTH
-            ? WindowWidth - BITMAP_WIDTH
-            : 0;
-        bounds.max_y = WindowHeight > BITMAP_HEIGHT
-            ? WindowHeight - BITMAP_HEIGHT
-            : 0;
-    } else {
-        monitor = FindMonitorFor(Neko.target_x, Neko.target_y);
-
-        if (monitor < 0) {
-            monitor = FindMonitorFor(
-                Neko.x + BITMAP_WIDTH / 2,
-                Neko.y + BITMAP_HEIGHT / 2
-            );
-        }
-
-        if (monitor < 0) {
-            monitor = 0;
-        }
-
-        bounds = GetMonitorBounds(monitor);
+    if (monitor < 0) {
+        monitor = FindMonitorFor(&ScreenLayout,
+                                 Neko.x + BITMAP_WIDTH / 2,
+                                 Neko.y + BITMAP_HEIGHT / 2);
     }
+
+    if (monitor < 0) {
+        monitor = 0;
+    }
+
+    bounds = GetMonitorBounds(&ScreenLayout, monitor,
+                              BITMAP_WIDTH, BITMAP_HEIGHT);
 
     if (Neko.target_y == bounds.min_y) {
         return NEKO_U_TOGI;
@@ -133,101 +129,35 @@ GetTargetEdgeTogiState(void)
 static void
 ClampTarget(void)
 {
+    int monitor = ConfinedMonitor(&ScreenLayout);
+    int old_x = Neko.target_x;
+    int old_y = Neko.target_y;
     MonitorBounds bounds;
 
-    if (MonitorCount <= 0) {
-        int max_x = WindowWidth > BITMAP_WIDTH
-            ? WindowWidth - BITMAP_WIDTH
-            : 0;
-        int max_y = WindowHeight > BITMAP_HEIGHT
-            ? WindowHeight - BITMAP_HEIGHT
-            : 0;
-
-        if (Neko.target_x < 0) {
-            DebugLog("ClampTarget: Neko.target_x %d -> 0 (root)\n",
-                     Neko.target_x);
-            Neko.target_x = 0;
-        } else if (Neko.target_x > max_x) {
-            DebugLog("ClampTarget: Neko.target_x %d -> %d (root)\n",
-                     Neko.target_x, max_x);
-            Neko.target_x = max_x;
-        }
-
-        if (Neko.target_y < 0) {
-            DebugLog("ClampTarget: Neko.target_y %d -> 0 (root)\n",
-                     Neko.target_y);
-            Neko.target_y = 0;
-        } else if (Neko.target_y > max_y) {
-            DebugLog("ClampTarget: Neko.target_y %d -> %d (root)\n",
-                     Neko.target_y, max_y);
-            Neko.target_y = max_y;
-        }
-
-        return;
+    if (monitor < 0) {
+        monitor = FindMonitorFor(&ScreenLayout,
+                                 Neko.target_x, Neko.target_y);
     }
 
-    int monitor;
-
-    if (Config.restrict_monitor >= 0 &&
-        Config.restrict_monitor < MonitorCount) {
-
-        monitor = Config.restrict_monitor;
-
-    } else {
-        monitor = FindMonitorFor(Neko.target_x, Neko.target_y);
-
-        if (monitor < 0) {
-            monitor = FindMonitorFor(
-                Neko.x + BITMAP_WIDTH / 2,
-                Neko.y + BITMAP_HEIGHT
-            );
-        }
-
-        if (monitor < 0) {
-            monitor = 0;
-        }
+    if (monitor < 0) {
+        monitor = FindMonitorFor(&ScreenLayout,
+                                 Neko.x + BITMAP_WIDTH / 2,
+                                 Neko.y + BITMAP_HEIGHT / 2);
     }
 
-    bounds = GetMonitorBounds(monitor);
-
-    if (Neko.target_x < bounds.min_x) {
-        DebugLog("ClampTarget: Neko.target_x %d -> %d (monitor %d)\n",
-                 Neko.target_x, bounds.min_x, monitor);
-        Neko.target_x = bounds.min_x;
-    } else if (Neko.target_x > bounds.max_x) {
-        DebugLog("ClampTarget: Neko.target_x %d -> %d (monitor %d)\n",
-                 Neko.target_x, bounds.max_x, monitor);
-        Neko.target_x = bounds.max_x;
+    if (monitor < 0) {
+        monitor = 0;
     }
 
-    if (Neko.target_y < bounds.min_y) {
-        DebugLog("ClampTarget: Neko.target_y %d -> %d (monitor %d)\n",
-                 Neko.target_y, bounds.min_y, monitor);
-        Neko.target_y = bounds.min_y;
-    } else if (Neko.target_y > bounds.max_y) {
-        DebugLog("ClampTarget: Neko.target_y %d -> %d (monitor %d)\n",
-                 Neko.target_y, bounds.max_y, monitor);
-        Neko.target_y = bounds.max_y;
-    }
+    bounds = GetMonitorBounds(&ScreenLayout, monitor,
+                              BITMAP_WIDTH, BITMAP_HEIGHT);
 
-    if (!RectOnMonitor(
-            Neko.target_x,
-            Neko.target_y,
-            BITMAP_WIDTH,
-            BITMAP_HEIGHT)) {
+    Neko.target_x = ClampInt(Neko.target_x, bounds.min_x, bounds.max_x);
+    Neko.target_y = ClampInt(Neko.target_y, bounds.min_y, bounds.max_y);
 
-        DebugLog(
-            "ClampTarget: Target (%d,%d) still invalid for monitor %d, "
-            "resetting to (%d,%d)\n",
-            Neko.target_x,
-            Neko.target_y,
-            monitor,
-            bounds.min_x,
-            bounds.min_y
-        );
-
-        Neko.target_x = bounds.min_x;
-        Neko.target_y = bounds.min_y;
+    if (Neko.target_x != old_x || Neko.target_y != old_y) {
+        DebugLog("ClampTarget: (%d,%d) -> (%d,%d) on monitor %d\n",
+                 old_x, old_y, Neko.target_x, Neko.target_y, monitor);
     }
 }
 
@@ -312,64 +242,23 @@ NekoDirection(void)
 Bool
 IsWindowOver(void)
 {
-    if (MonitorCount <= 0) {
-        int max_x = WindowWidth > BITMAP_WIDTH
-            ? WindowWidth - BITMAP_WIDTH
-            : 0;
+    int monitor = ConfinedMonitor(&ScreenLayout);
+    int old_x = Neko.x;
+    int old_y = Neko.y;
+    MonitorBounds bounds;
 
-        int max_y = WindowHeight > BITMAP_HEIGHT
-            ? WindowHeight - BITMAP_HEIGHT
-            : 0;
-
-        Bool ReturnValue = False;
-
-        if (Neko.x < 0) {
-            Neko.x = 0;
-            ReturnValue = True;
-        } else if (Neko.x > max_x) {
-            Neko.x = max_x;
-            ReturnValue = True;
-        }
-
-        if (Neko.y < 0) {
-            Neko.y = 0;
-            ReturnValue = True;
-        } else if (Neko.y > max_y) {
-            Neko.y = max_y;
-            ReturnValue = True;
-        }
-
-        return ReturnValue;
+    /* With several monitors and no restriction the cat may roam freely. */
+    if (monitor < 0) {
+        return False;
     }
 
-    if (Config.restrict_monitor >= 0 &&
-        Config.restrict_monitor < MonitorCount) {
+    bounds = GetMonitorBounds(&ScreenLayout, monitor,
+                              BITMAP_WIDTH, BITMAP_HEIGHT);
 
-        MonitorBounds bounds =
-            GetMonitorBounds(Config.restrict_monitor);
+    Neko.x = ClampInt(Neko.x, bounds.min_x, bounds.max_x);
+    Neko.y = ClampInt(Neko.y, bounds.min_y, bounds.max_y);
 
-        Bool ReturnValue = False;
-
-        if (Neko.x < bounds.min_x) {
-            Neko.x = bounds.min_x;
-            ReturnValue = True;
-        } else if (Neko.x > bounds.max_x) {
-            Neko.x = bounds.max_x;
-            ReturnValue = True;
-        }
-
-        if (Neko.y < bounds.min_y) {
-            Neko.y = bounds.min_y;
-            ReturnValue = True;
-        } else if (Neko.y > bounds.max_y) {
-            Neko.y = bounds.max_y;
-            ReturnValue = True;
-        }
-
-        return ReturnValue;
-    }
-
-    return False;
+    return Neko.x != old_x || Neko.y != old_y;
 }
 
 Bool
@@ -387,43 +276,22 @@ IsNekoMoveStart(void)
 void
 PickRandomTarget(void)
 {
-    int m = -1;
+    /* ScreenLayout always has at least one monitor after InitScreen. */
+    int monitor = ConfinedMonitor(&ScreenLayout);
+    MonitorBounds bounds;
 
-    if (MonitorCount <= 0) {
-        int width = WindowWidth > BITMAP_WIDTH ? WindowWidth - BITMAP_WIDTH : 0;
-        int height = WindowHeight > BITMAP_HEIGHT ? WindowHeight - BITMAP_HEIGHT : 0;
-
-        if (width < 0 || height < 0) {
-            return;
-        }
-
-        Neko.target_x = rand() % (width + 1);
-        Neko.target_y = rand() % (height + 1);
-        DebugLog("PickRandomTarget: root target=(%d,%d) width=%d height=%d\n",
-                 Neko.target_x, Neko.target_y, width, height);
-        return;
+    if (monitor < 0) {
+        monitor = rand() % ScreenLayout.count;
     }
 
-    if (Config.restrict_monitor >= 0 && Config.restrict_monitor < MonitorCount) {
-        m = Config.restrict_monitor;
-    } else {
-        m = rand() % MonitorCount;
-    }
+    bounds = GetMonitorBounds(&ScreenLayout, monitor,
+                              BITMAP_WIDTH, BITMAP_HEIGHT);
 
-    MonitorBounds bounds = GetMonitorBounds(m);
+    Neko.target_x = bounds.min_x + rand() % (bounds.max_x - bounds.min_x + 1);
+    Neko.target_y = bounds.min_y + rand() % (bounds.max_y - bounds.min_y + 1);
 
-    int width = bounds.max_x - bounds.min_x;
-    int height = bounds.max_y - bounds.min_y;
-
-    if (width < 0 || height < 0) {
-        return;
-    }
-
-    Neko.target_x = bounds.min_x + rand() % (width + 1);
-    Neko.target_y = bounds.min_y + rand() % (height + 1);
-
-    DebugLog("PickRandomTarget: monitor=%d target=(%d,%d) width=%d height=%d\n",
-            m, Neko.target_x, Neko.target_y, width, height);
+    DebugLog("PickRandomTarget: monitor=%d target=(%d,%d)\n",
+             monitor, Neko.target_x, Neko.target_y);
 }
 
 void
@@ -439,7 +307,7 @@ PickNearbyTarget(int radius)
         x = Neko.x + (rand() % (radius * 2 + 1) - radius);
         y = Neko.y + (rand() % (radius * 2 + 1) - radius);
 
-        if (RectOnMonitor(x, y, BITMAP_WIDTH, BITMAP_HEIGHT)) {
+        if (RectOnMonitor(&ScreenLayout, x, y, BITMAP_WIDTH, BITMAP_HEIGHT)) {
             Neko.target_x = x;
             Neko.target_y = y;
             DebugLog("PickNearbyTarget: target=(%d,%d) tries=%d\n", Neko.target_x, Neko.target_y, tries + 1);

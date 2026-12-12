@@ -200,8 +200,7 @@ extern volatile sig_atomic_t TerminationRequested;
 
 extern Bool DontMapped;
 
-extern XRRMonitorInfo *Monitors;
-extern int MonitorCount;
+extern Layout ScreenLayout;
 
 extern int ForceTargetFlag;
 extern int ForceTargetX;

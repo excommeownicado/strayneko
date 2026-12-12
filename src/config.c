@@ -232,11 +232,25 @@ void
 InitMonitors(void)
 {
     Window root;
+    XRRMonitorInfo *found;
+    int found_count = 0;
 
     root = RootWindow(theDisplay, DefaultScreen(theDisplay));
-    Monitors = XRRGetMonitors(theDisplay, root, True, &MonitorCount);
+    found = XRRGetMonitors(theDisplay, root, True, &found_count);
 
-    if (!Monitors) {
-        MonitorCount = 0;
+    ScreenLayout.count = 0;
+
+    if (found == NULL) {
+        return;
     }
+
+    for (int i = 0; i < found_count && i < LAYOUT_MAX_MONITORS; i++) {
+        ScreenLayout.monitors[i].x = found[i].x;
+        ScreenLayout.monitors[i].y = found[i].y;
+        ScreenLayout.monitors[i].width = found[i].width;
+        ScreenLayout.monitors[i].height = found[i].height;
+        ScreenLayout.count++;
+    }
+
+    XRRFreeMonitors(found);
 }

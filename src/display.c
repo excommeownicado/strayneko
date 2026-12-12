@@ -257,16 +257,14 @@ InitScreen(char *DisplayName)
 
     InitMonitors();
 
-    if (!Monitors) {
-        MonitorCount = 0;
-    }
-
     if (Config.restrict_monitor < -1 ||
-        Config.restrict_monitor >= MonitorCount) {
+        Config.restrict_monitor >= ScreenLayout.count) {
         fprintf(stderr, "%s: monitor %d is unavailable.\n",
                 ProgramName, Config.restrict_monitor);
         exit(1);
-    }
+        }
+
+        ScreenLayout.restrict_monitor = Config.restrict_monitor;
 
     if (Synchronous == True) {
         fprintf(stderr, "Synchronizing.\n");
@@ -291,8 +289,18 @@ InitScreen(char *DisplayName)
                  &WindowWidth, &WindowHeight,
                  &BorderWidth, &theDepth);
 
+    /* Without XRandR monitor info, treat the whole screen as one monitor. */
+    if (ScreenLayout.count == 0) {
+        ScreenLayout.monitors[0].x = 0;
+        ScreenLayout.monitors[0].y = 0;
+        ScreenLayout.monitors[0].width = (int)WindowWidth;
+        ScreenLayout.monitors[0].height = (int)WindowHeight;
+        ScreenLayout.count = 1;
+    }
+
     if (Bed.enabled) {
-        if (!LoadBedPosition() || !RectOnMonitor(Bed.x, Bed.y, BITMAP_WIDTH, BITMAP_HEIGHT)) {
+        if (!LoadBedPosition() ||
+            !RectOnMonitor(&ScreenLayout, Bed.x, Bed.y, BITMAP_WIDTH, BITMAP_HEIGHT)) {
             PlaceBedOnMonitor();
         }
     }
@@ -370,11 +378,6 @@ Cleanup(void)
         if (Bed.gc != NULL) {
             XFreeGC(theDisplay, Bed.gc);
         }
-    }
-
-    if (Monitors) {
-        XRRFreeMonitors(Monitors);
-        Monitors = NULL;
     }
 
     XCloseDisplay(theDisplay);
@@ -468,7 +471,7 @@ ProcessEvent(void)
                 int NewX = theEvent.xmotion.x_root - Bed.drag_offset_x;
                 int NewY = theEvent.xmotion.y_root - Bed.drag_offset_y;
 
-                if (RectOnMonitor(NewX, NewY, BITMAP_WIDTH, BITMAP_HEIGHT)) {
+                if (RectOnMonitor(&ScreenLayout, NewX, NewY, BITMAP_WIDTH, BITMAP_HEIGHT)) {
                     Bed.x = NewX;
                     Bed.y = NewY;
                     XMoveWindow(theDisplay, BedWindow, Bed.x, Bed.y);

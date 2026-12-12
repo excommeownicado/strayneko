@@ -18,4 +18,3 @@ add_neko_test(test_geometry
     test_geometry.c
     ${PROJECT_SOURCE_DIR}/src/geometry.c
 )
-target_link_libraries(test_geometry PRIVATE X11::X11 X11::Xrandr X11::Xext)

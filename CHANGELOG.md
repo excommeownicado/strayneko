@@ -25,6 +25,7 @@ All notable changes to this project are documented here.
 * Fixed bed window being used before its creation was checked.
 * Fixed tests being silently disabled in release builds.
 * Fixed bed dragging being limited to the animation frame rate.
+* Fixed an inconsistent monitor lookup when clamping the target position.
 
 ### Improved
 
@@ -33,6 +34,8 @@ All notable changes to this project are documented here.
 * Improved monitor geometry arithmetic.
 * Replaced the large state `switch` with a state table and compile-time size checks.
 * Replaced the SIGALRM-based loop with `poll()` and a monotonic clock.
+* Monitor geometry no longer depends on global state and is built without X11 in tests.
+* A system without XRandR monitor information is now handled as a single full-screen monitor.
 
 ## [1.0.2]
 

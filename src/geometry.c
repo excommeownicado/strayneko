@@ -1,73 +1,58 @@
-#include "strayneko.h"
+#include "geometry.h"
+
+#include <stdint.h>
 
 MonitorRect
-GetMonitorRect(int monitor)
+GetMonitorRect(const Layout *layout, int monitor)
 {
     MonitorRect empty = {0};
 
-    if (!Monitors ||
-        monitor < 0 ||
-        monitor >= MonitorCount) {
+    if (monitor < 0 || monitor >= layout->count) {
         return empty;
     }
 
-    return (MonitorRect) {
-        .x = Monitors[monitor].x,
-        .y = Monitors[monitor].y,
-        .width = Monitors[monitor].width,
-        .height = Monitors[monitor].height
-    };
+    return layout->monitors[monitor];
 }
 
 int
-RectOnMonitor(int x, int y, int w, int h)
+ConfinedMonitor(const Layout *layout)
 {
-    int i;
+    if (layout->restrict_monitor >= 0 &&
+        layout->restrict_monitor < layout->count) {
+        return layout->restrict_monitor;
+        }
+
+        return layout->count == 1 ? 0 : -1;
+}
+
+static int
+RectInsideMonitor(MonitorRect monitor, int x, int y, int w, int h)
+{
+    int64_t right = (int64_t)x + w;
+    int64_t bottom = (int64_t)y + h;
+
+    return x >= monitor.x &&
+    y >= monitor.y &&
+    right <= (int64_t)monitor.x + monitor.width &&
+    bottom <= (int64_t)monitor.y + monitor.height;
+}
+
+int
+RectOnMonitor(const Layout *layout, int x, int y, int w, int h)
+{
+    int confined;
 
     if (w < 0 || h < 0) {
         return 0;
     }
 
-    int64_t right = (int64_t)x + w;
-    int64_t bottom = (int64_t)y + h;
-
-    if (MonitorCount <= 0) {
-        return x >= 0 &&
-               y >= 0 &&
-               right <= WindowWidth &&
-               bottom <= WindowHeight;
+    confined = ConfinedMonitor(layout);
+    if (confined >= 0) {
+        return RectInsideMonitor(layout->monitors[confined], x, y, w, h);
     }
 
-    if (Config.restrict_monitor >= 0 &&
-        Config.restrict_monitor < MonitorCount) {
-
-        MonitorRect rect = GetMonitorRect(Config.restrict_monitor);
-
-        int64_t monitor_right =
-            (int64_t)rect.x + rect.width;
-
-        int64_t monitor_bottom =
-            (int64_t)rect.y + rect.height;
-
-        return x >= rect.x &&
-               y >= rect.y &&
-               right <= monitor_right &&
-               bottom <= monitor_bottom;
-    }
-
-    for (i = 0; i < MonitorCount; i++) {
-        MonitorRect rect = GetMonitorRect(i);
-
-        int64_t monitor_right =
-            (int64_t)rect.x + rect.width;
-
-        int64_t monitor_bottom =
-            (int64_t)rect.y + rect.height;
-
-        if (x >= rect.x &&
-            y >= rect.y &&
-            right <= monitor_right &&
-            bottom <= monitor_bottom) {
+    for (int i = 0; i < layout->count; i++) {
+        if (RectInsideMonitor(layout->monitors[i], x, y, w, h)) {
             return 1;
         }
     }
@@ -76,64 +61,44 @@ RectOnMonitor(int x, int y, int w, int h)
 }
 
 int
-FindMonitorFor(int x, int y)
+FindMonitorFor(const Layout *layout, int x, int y)
 {
-    for (int i = 0; i < MonitorCount; i++) {
-        MonitorRect rect = GetMonitorRect(i);
-
-        int64_t right = (int64_t)rect.x + rect.width;
-        int64_t bottom = (int64_t)rect.y + rect.height;
+    for (int i = 0; i < layout->count; i++) {
+        MonitorRect rect = layout->monitors[i];
 
         if (x >= rect.x &&
             y >= rect.y &&
-            (int64_t)x < right &&
-            (int64_t)y < bottom) {
+            (int64_t)x < (int64_t)rect.x + rect.width &&
+            (int64_t)y < (int64_t)rect.y + rect.height) {
             return i;
-        }
+            }
     }
 
     return -1;
 }
 
 MonitorBounds
-GetMonitorBounds(int monitor)
+GetMonitorBounds(const Layout *layout, int monitor,
+                 int sprite_width, int sprite_height)
 {
     MonitorBounds bounds = {0};
-    
-    if (!Monitors ||
-        monitor < 0 ||
-        monitor >= MonitorCount) {
+    MonitorRect rect;
+    int64_t max_x;
+    int64_t max_y;
+
+    if (monitor < 0 || monitor >= layout->count) {
         return bounds;
     }
 
-    MonitorRect rect = GetMonitorRect(monitor);
+    rect = layout->monitors[monitor];
+
+    max_x = (int64_t)rect.x + rect.width - sprite_width;
+    max_y = (int64_t)rect.y + rect.height - sprite_height;
 
     bounds.min_x = rect.x;
     bounds.min_y = rect.y;
-    
-    int64_t max_x = (int64_t)rect.x +
-                rect.width -
-                BITMAP_WIDTH;
-
-    int64_t max_y = (int64_t)rect.y +
-                rect.height -
-                BITMAP_HEIGHT;
-
-    bounds.max_x = max_x > rect.x
-        ? (int)max_x
-        : rect.x;
-
-    bounds.max_y = max_y > rect.y
-        ? (int)max_y
-        : rect.y;
-
-    if (bounds.max_x < bounds.min_x) {
-        bounds.max_x = bounds.min_x;
-    }
-
-    if (bounds.max_y < bounds.min_y) {
-        bounds.max_y = bounds.min_y;
-    }
+    bounds.max_x = max_x > rect.x ? (int)max_x : rect.x;
+    bounds.max_y = max_y > rect.y ? (int)max_y : rect.y;
 
     return bounds;
 }
