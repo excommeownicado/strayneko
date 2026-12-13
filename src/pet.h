@@ -51,6 +51,9 @@ typedef struct {
     int x;
     int y;
     int going_to_bed;   /* on its way to the bed, or resting there */
+    int zoomies;        /* running around */
+    int knocking;       /* a visitor that has just sat down and may wake
+    sleeping neighbours */
 } PetPeer;
 
 /* Everything the cat needs to know about the outside world for one step. */
@@ -105,6 +108,8 @@ typedef struct {
 
     int zoomies;
     time_t zoomies_end_time;
+    time_t zoomies_ready_time;   /* no new zoomies before this time */
+    time_t knock_until;          /* a visitor wakes neighbours until then */
 } Pet;
 
 /* What the renderer should draw for the current tick. */
@@ -126,6 +131,6 @@ void PetForceTarget(Pet *pet, const PetEnv *env, int x, int y);
 PetFrame PetStep(Pet *pet, const PetEnv *env);
 
 /* What other cats can see of this one. */
-PetPeer PetAsPeer(const Pet *pet);
+PetPeer PetAsPeer(const Pet *pet, time_t now);
 
 #endif /* STRAYNEKO_PET_H */

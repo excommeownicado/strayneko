@@ -150,7 +150,7 @@ StepCat(Pet *pets, int count, int index, PetEnv *env, PetPeer *peers)
 
     for (int j = 0; j < count; j++) {
         if (j != index) {
-            peers[n++] = PetAsPeer(&pets[j]);
+            peers[n++] = PetAsPeer(&pets[j], env->now);
         }
     }
 
@@ -665,6 +665,171 @@ TestNoVisitsAlone(void)
     }
 }
 
+/* An environment in which the cat sees exactly one other cat. */
+static PetEnv
+EnvWithPeer(const Layout *layout, Rng *rng, const PetPeer *peer)
+{
+    PetEnv env = MakeEnv(layout, rng);
+
+    env.peers = peer;
+    env.peer_count = 1;
+
+    return env;
+}
+
+static void
+TestWakeByVisitor(void)
+{
+    Layout layout = OneMonitor(800, 600);
+    Rng rng;
+    PetPeer knocking = { .x = 132, .y = 100, .knocking = 1 };
+    PetPeer quiet = { .x = 132, .y = 100 };
+    PetPeer far_away = { .x = 600, .y = 100, .knocking = 1 };
+    PetEnv env;
+    Pet pet;
+
+    RngSeed(&rng, 1);
+
+    /* a visitor knocking right next to a sleeping cat wakes it */
+    env = EnvWithPeer(&layout, &rng, &knocking);
+    pet = RestingPet(100, 100, START_TIME + 1000000);
+    pet.state = NEKO_SLEEP;
+    PetStep(&pet, &env);
+    assert(pet.state != NEKO_SLEEP);
+
+    /* a visitor that does not knock leaves it asleep */
+    env = EnvWithPeer(&layout, &rng, &quiet);
+    pet = RestingPet(100, 100, START_TIME + 1000000);
+    pet.state = NEKO_SLEEP;
+    for (int i = 0; i < 500; i++) {
+        PetStep(&pet, &env);
+        assert(pet.state == NEKO_SLEEP);
+    }
+
+    /* and so does one that knocks too far away to be heard */
+    env = EnvWithPeer(&layout, &rng, &far_away);
+    pet = RestingPet(100, 100, START_TIME + 1000000);
+    pet.state = NEKO_SLEEP;
+    for (int i = 0; i < 500; i++) {
+        PetStep(&pet, &env);
+        assert(pet.state == NEKO_SLEEP);
+    }
+}
+
+static void
+TestZoomiesAreCatching(void)
+{
+    Layout layout = OneMonitor(800, 600);
+    Rng rng;
+    PetPeer near_runner = { .x = 132, .y = 100, .zoomies = 1 };
+    PetPeer far_runner = { .x = 600, .y = 100, .zoomies = 1 };
+    PetEnv env;
+    Pet pet;
+    int joined = 0;
+
+    RngSeed(&rng, 2);
+
+    /* a resting cat next to a running one joins in */
+    env = EnvWithPeer(&layout, &rng, &near_runner);
+    pet = RestingPet(100, 100, START_TIME + 1000000);
+    for (int i = 0; i < 500 && !joined; i++) {
+        PetStep(&pet, &env);
+        joined = pet.zoomies;
+    }
+    assert(joined);
+
+    /* a runner far away does not interest it */
+    env = EnvWithPeer(&layout, &rng, &far_runner);
+    pet = RestingPet(100, 100, START_TIME + 1000000);
+    for (int i = 0; i < 500; i++) {
+        PetStep(&pet, &env);
+        assert(!pet.zoomies);
+    }
+
+    /* a cat that has just finished running needs a rest first */
+    env = EnvWithPeer(&layout, &rng, &near_runner);
+    pet = RestingPet(100, 100, START_TIME + 1000000);
+    pet.zoomies_ready_time = START_TIME + 1000;
+    for (int i = 0; i < 500; i++) {
+        PetStep(&pet, &env);
+        assert(!pet.zoomies);
+    }
+}
+
+static void
+TestZoomiesCooldown(void)
+{
+    Layout layout = OneMonitor(800, 600);
+    Rng rng;
+    PetEnv env;
+    Pet pet;
+
+    RngSeed(&rng, 3);
+    env = MakeEnv(&layout, &rng);
+
+    pet = RestingPet(100, 100, START_TIME + 1000000);
+    pet.zoomies = 1;
+    pet.zoomies_end_time = START_TIME - 1;
+
+    PetStep(&pet, &env);
+
+    assert(!pet.zoomies);
+    assert(pet.zoomies_ready_time > START_TIME);
+}
+
+static void
+TestSocialLife(void)
+{
+    Layout layout = OneMonitor(800, 600);
+    Rng rng;
+    PetEnv env;
+    Pet pets[3];
+    int arrivals = 0;
+    int knocks = 0;
+    int chases = 0;
+
+    RngSeed(&rng, 21);
+    env = MakeEnv(&layout, &rng);
+    InitHerd(pets, 3, &env);
+
+    for (int i = 0; i < LONG_RUN; i++) {
+        env.now = TimeAtStep(i);
+
+        for (int c = 0; c < 3; c++) {
+            PetPeer peers[MAX_CATS];
+            int was_waiting = pets[c].waiting;
+            int was_visiting = pets[c].visiting;
+            int was_running = pets[c].zoomies;
+
+            StepCat(pets, 3, c, &env, peers);
+
+            assert(pets[c].x >= 0 && pets[c].x <= 800 - BITMAP_WIDTH);
+            assert(pets[c].y >= 0 && pets[c].y <= 600 - BITMAP_HEIGHT);
+
+            /* a visitor sits down next to someone */
+            if (!was_waiting && pets[c].waiting && pets[c].visiting) {
+                arrivals++;
+                if (pets[c].knock_until > env.now) {
+                    knocks++;
+                }
+            }
+
+            /* a running cat dashes towards another cat */
+            if (was_running && !was_visiting && pets[c].visiting) {
+                chases++;
+            }
+        }
+    }
+
+    assert(arrivals > 20);
+
+    /* visitors wake the neighbours sometimes, but not every time */
+    assert(knocks > 0);
+    assert(knocks < arrivals);
+
+    assert(chases > 100);
+}
+
 int
 main(void)
 {
@@ -682,6 +847,10 @@ main(void)
     TestSharedBed();
     TestVisits();
     TestNoVisitsAlone();
+    TestWakeByVisitor();
+    TestZoomiesAreCatching();
+    TestZoomiesCooldown();
+    TestSocialLife();
 
     printf("pet tests passed\n");
 

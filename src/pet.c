@@ -19,6 +19,17 @@
  visit another cat ins*tead (only when there are other cats). */
 #define VISIT_PERCENT 60
 
+/* How the cats react to each other. Chances are in percent. */
+#define WAKE_PERCENT 50             /* an arriving visitor wakes sleepers */
+#define KNOCK_SECONDS 2             /* ... for this long */
+#define WAKE_RANGE 2                /* in sprite sizes */
+#define PLAY_PERCENT 40             /* an arriving visitor starts zoomies */
+#define JOIN_RANGE 3                /* in sprite sizes */
+#define JOIN_PERCENT 8              /* per tick, for a resting cat */
+#define JOIN_PERCENT_ASLEEP 2       /* per tick, for a sleeping cat */
+#define CHASE_PERCENT 50            /* zoomies target: next to another cat */
+#define ZOOMIES_COOLDOWN_SECONDS 60
+
 #define PET_LOG(env, ...) \
 do { \
     if ((env)->log_fn != NULL) { \
@@ -335,14 +346,78 @@ PickVisitTarget(Pet *pet, const PetEnv *env)
     PET_LOG(env, "PickVisitTarget: target=(%d,%d)\n", x, host->y);
 }
 
+static void
+StartZoomies(Pet *pet, const PetEnv *env)
+{
+    pet->zoomies = 1;
+    pet->zoomies_end_time = env->now + ZOOMIES_SECONDS;
+}
+
+static int
+PeerIsNear(const Pet *pet, const PetPeer *peer, const PetEnv *env, int range)
+{
+    return abs(peer->x - pet->x) <= range * env->sprite_width &&
+    abs(peer->y - pet->y) <= range * env->sprite_height;
+}
+
+/* A resting cat notices the others: a visitor knocking next to a sleeping
+ *  cat wakes it, and zoomies nearby are catching. */
+static void
+ReactToPeers(Pet *pet, const PetEnv *env)
+{
+    int asleep = pet->state == NEKO_SLEEP;
+
+    for (int i = 0; i < env->peer_count; i++) {
+        const PetPeer *peer = &env->peers[i];
+
+        if (asleep && peer->knocking &&
+            PeerIsNear(pet, peer, env, WAKE_RANGE)) {
+            PET_LOG(env, "ReactToPeers: woken by a visitor\n");
+        pet->next_move_time = env->now;
+        return;
+            }
+
+            if (peer->zoomies && !pet->zoomies &&
+                env->now >= pet->zoomies_ready_time &&
+                PeerIsNear(pet, peer, env, JOIN_RANGE) &&
+                RngRange(env->rng, 100) <
+                (asleep ? JOIN_PERCENT_ASLEEP : JOIN_PERCENT)) {
+                PET_LOG(env, "ReactToPeers: joining the zoomies\n");
+            StartZoomies(pet, env);
+            pet->next_move_time = env->now;
+            return;
+                }
+    }
+}
+
+/* A visitor has just sat down next to another cat: it may wake the
+ *  neighbours up and start a game of zoomies. */
+static void
+ArriveAsVisitor(Pet *pet, const PetEnv *env)
+{
+    if (RngRange(env->rng, 100) < WAKE_PERCENT) {
+        pet->knock_until = env->now + KNOCK_SECONDS;
+    }
+
+    if (!pet->zoomies && env->now >= pet->zoomies_ready_time &&
+        RngRange(env->rng, 100) < PLAY_PERCENT) {
+        StartZoomies(pet, env);
+        }
+}
+
 /* Decides what the cat does after resting: visit the bed (if nobody is
  *  using it), take a short walk, cross the screen, visit another cat or
- *  stay put. Sometimes starts the zoomies. */
+ *  stay put. During the zoomies it dashes around, often after another
+ *  cat. Sometimes starts the zoomies. */
 static void
 ChooseTarget(Pet *pet, const PetEnv *env)
 {
     if (pet->zoomies) {
-        PickRandomTarget(pet, env);
+        if (env->peer_count > 0 && RngRange(env->rng, 100) < CHASE_PERCENT) {
+            PickVisitTarget(pet, env);
+        } else {
+            PickRandomTarget(pet, env);
+        }
     } else {
         int r = RngRange(env->rng, 100);
 
@@ -365,8 +440,7 @@ ChooseTarget(Pet *pet, const PetEnv *env)
     }
 
     if (!pet->zoomies && RngRange(env->rng, 100) < 5) {
-        pet->zoomies = 1;
-        pet->zoomies_end_time = env->now + ZOOMIES_SECONDS;
+        StartZoomies(pet, env);
     }
 
     PET_LOG(env, "ChooseTarget: target=(%d,%d) going_to_bed=%d zoomies=%d pet=(%d,%d)\n",
@@ -398,6 +472,10 @@ IdleDelay(const Pet *pet, const PetEnv *env)
 static void
 StartWaiting(Pet *pet, const PetEnv *env)
 {
+    if (pet->visiting) {
+        ArriveAsVisitor(pet, env);
+    }
+
     pet->waiting = 1;
     pet->next_move_time = env->now + IdleDelay(pet, env);
     pet->move_dx = 0;
@@ -424,9 +502,12 @@ Think(Pet *pet, const PetEnv *env)
 
     if (pet->zoomies && env->now > pet->zoomies_end_time) {
         pet->zoomies = 0;
+        pet->zoomies_ready_time = env->now + ZOOMIES_COOLDOWN_SECONDS;
     }
 
     if (pet->waiting) {
+        ReactToPeers(pet, env);
+
         if (env->now < pet->next_move_time) {
             pet->move_dx = 0;
             pet->move_dy = 0;
@@ -657,13 +738,15 @@ PetStep(Pet *pet, const PetEnv *env)
 }
 
 PetPeer
-PetAsPeer(const Pet *pet)
+PetAsPeer(const Pet *pet, time_t now)
 {
     PetPeer peer;
 
     peer.x = pet->x;
     peer.y = pet->y;
     peer.going_to_bed = pet->going_to_bed;
+    peer.zoomies = pet->zoomies;
+    peer.knocking = pet->knock_until > now;
 
     return peer;
 }
