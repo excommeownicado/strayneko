@@ -46,6 +46,13 @@ int RngRange(Rng *rng, int count);
 /* Optional debug logger (printf-style); may be NULL. */
 typedef void (*PetLogFn)(const char *format, ...);
 
+/* What a cat can see of another cat. */
+typedef struct {
+    int x;
+    int y;
+    int going_to_bed;   /* on its way to the bed, or resting there */
+} PetPeer;
+
 /* Everything the cat needs to know about the outside world for one step. */
 typedef struct {
     const Layout *layout;
@@ -59,6 +66,12 @@ typedef struct {
     int bed_enabled;
     int bed_x;
     int bed_y;
+
+    /* The other cats (not this one). Must show their state at the time of
+     t he call, so* a cat that has just moved is seen where it is now.
+     May be NULL when peer_count is 0. */
+    const PetPeer *peers;
+    int peer_count;
 
     double speed;
     int min_wait;
@@ -87,6 +100,9 @@ typedef struct {
 
     int going_to_bed;
 
+    /* Heading for a spot next to another cat. */
+    int visiting;
+
     int zoomies;
     time_t zoomies_end_time;
 } Pet;
@@ -108,5 +124,8 @@ void PetForceTarget(Pet *pet, const PetEnv *env, int x, int y);
 
 /* Advances the cat by one animation tick. */
 PetFrame PetStep(Pet *pet, const PetEnv *env);
+
+/* What other cats can see of this one. */
+PetPeer PetAsPeer(const Pet *pet);
 
 #endif /* STRAYNEKO_PET_H */

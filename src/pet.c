@@ -15,6 +15,10 @@
 
 #define ZOOMIES_SECONDS 50
 
+/* Chance, in percent, that a cat which would otherwise stay put goes to
+ visit another cat ins*tead (only when there are other cats). */
+#define VISIT_PERCENT 60
+
 #define PET_LOG(env, ...) \
 do { \
     if ((env)->log_fn != NULL) { \
@@ -288,8 +292,52 @@ PickNearbyTarget(Pet *pet, const PetEnv *env, int radius)
             pet->target_x, pet->target_y);
 }
 
-/* Decides what the cat does after resting: visit the bed, take a short
- *  walk, cross the screen or stay put. Sometimes starts the zoomies. */
+/* The bed holds one cat at a time: it is taken while another cat is on
+ *  its way there or resting on it. */
+static int
+BedIsFree(const PetEnv *env)
+{
+    for (int i = 0; i < env->peer_count; i++) {
+        if (env->peers[i].going_to_bed) {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+/* Picks a spot right next to another cat, on a random side. */
+static void
+PickVisitTarget(Pet *pet, const PetEnv *env)
+{
+    const PetPeer *host;
+    int side;
+    int x;
+
+    if (env->peer_count <= 0) {
+        return;
+    }
+
+    host = &env->peers[RngRange(env->rng, env->peer_count)];
+    side = RngRange(env->rng, 2) ? 1 : -1;
+    x = host->x + side * env->sprite_width;
+
+    /* No room on that side (screen edge): sit on the other one. */
+    if (!RectOnMonitor(env->layout, x, host->y,
+        env->sprite_width, env->sprite_height)) {
+        x = host->x - side * env->sprite_width;
+        }
+
+        pet->target_x = x;
+    pet->target_y = host->y;
+    pet->visiting = 1;
+
+    PET_LOG(env, "PickVisitTarget: target=(%d,%d)\n", x, host->y);
+}
+
+/* Decides what the cat does after resting: visit the bed (if nobody is
+ *  using it), take a short walk, cross the screen, visit another cat or
+ *  stay put. Sometimes starts the zoomies. */
 static void
 ChooseTarget(Pet *pet, const PetEnv *env)
 {
@@ -298,7 +346,7 @@ ChooseTarget(Pet *pet, const PetEnv *env)
     } else {
         int r = RngRange(env->rng, 100);
 
-        if (env->bed_enabled && r < 15) {
+        if (env->bed_enabled && r < 15 && BedIsFree(env)) {
             /* The bed position is its top-left corner, like the cat's. */
             pet->target_x = env->bed_x;
             pet->target_y = env->bed_y;
@@ -307,10 +355,13 @@ ChooseTarget(Pet *pet, const PetEnv *env)
             PickNearbyTarget(pet, env, 300 * env->sprite_width / BITMAP_WIDTH);
         } else if (r < (env->bed_enabled ? 85 : 70)) {
             PickRandomTarget(pet, env);
-        } else {
-            pet->target_x = pet->x;
-            pet->target_y = pet->y;
-        }
+        } else if (env->peer_count > 0 &&
+            RngRange(env->rng, 100) < VISIT_PERCENT) {
+            PickVisitTarget(pet, env);
+            } else {
+                pet->target_x = pet->x;
+                pet->target_y = pet->y;
+            }
     }
 
     if (!pet->zoomies && RngRange(env->rng, 100) < 5) {
@@ -384,6 +435,7 @@ Think(Pet *pet, const PetEnv *env)
 
         pet->waiting = 0;
         pet->going_to_bed = 0;
+        pet->visiting = 0;
         ChooseTarget(pet, env);
     }
 
@@ -602,4 +654,16 @@ PetStep(Pet *pet, const PetEnv *env)
     UpdateState(pet, env);
 
     return frame;
+}
+
+PetPeer
+PetAsPeer(const Pet *pet)
+{
+    PetPeer peer;
+
+    peer.x = pet->x;
+    peer.y = pet->y;
+    peer.going_to_bed = pet->going_to_bed;
+
+    return peer;
 }

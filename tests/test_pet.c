@@ -9,6 +9,7 @@
 #define TICKS_PER_SECOND 8
 #define LONG_RUN 100000
 #define SPEED 13.0
+#define MAX_CATS 4
 
 typedef struct {
     int min_x;
@@ -138,6 +139,44 @@ RunAndCheck(const Layout *layout, unsigned long long seed,
         }
 
         prev = frame;
+    }
+}
+
+/* Steps one cat; fills `peers` with what it can see of the others. */
+static void
+StepCat(Pet *pets, int count, int index, PetEnv *env, PetPeer *peers)
+{
+    int n = 0;
+
+    for (int j = 0; j < count; j++) {
+        if (j != index) {
+            peers[n++] = PetAsPeer(&pets[j]);
+        }
+    }
+
+    env->peers = peers;
+    env->peer_count = n;
+    PetStep(&pets[index], env);
+}
+
+/* Steps every cat once, one after another. */
+static void
+StepHerd(Pet *pets, int count, PetEnv *env)
+{
+    PetPeer peers[MAX_CATS];
+
+    assert(count <= MAX_CATS);
+
+    for (int i = 0; i < count; i++) {
+        StepCat(pets, count, i, env, peers);
+    }
+}
+
+static void
+InitHerd(Pet *pets, int count, PetEnv *env)
+{
+    for (int i = 0; i < count; i++) {
+        PetInit(&pets[i], env);
     }
 }
 
@@ -525,6 +564,107 @@ TestZoomies(void)
     assert(ended);
 }
 
+static void
+TestSharedBed(void)
+{
+    Layout layout = OneMonitor(800, 600);
+    Rng rng;
+    PetEnv env;
+    Pet pets[3];
+    int visited[3] = { 0, 0, 0 };
+
+    RngSeed(&rng, 5);
+    env = MakeEnv(&layout, &rng);
+    env.bed_enabled = 1;
+    env.bed_x = 300;
+    env.bed_y = 200;
+    InitHerd(pets, 3, &env);
+
+    for (int i = 0; i < LONG_RUN; i++) {
+        int on_bed = 0;
+
+        env.now = TimeAtStep(i);
+        StepHerd(pets, 3, &env);
+
+        for (int c = 0; c < 3; c++) {
+            assert(pets[c].x >= 0 && pets[c].x <= 800 - BITMAP_WIDTH);
+            assert(pets[c].y >= 0 && pets[c].y <= 600 - BITMAP_HEIGHT);
+
+            if (pets[c].going_to_bed) {
+                on_bed++;
+
+                if (pets[c].waiting &&
+                    abs(pets[c].x - 300) <= 2 && abs(pets[c].y - 200) <= 2) {
+                    visited[c] = 1;
+                    }
+            }
+        }
+
+        /* the bed is never claimed by two cats at once */
+        assert(on_bed <= 1);
+    }
+
+    /* but every cat gets its turn */
+    for (int c = 0; c < 3; c++) {
+        assert(visited[c]);
+    }
+}
+
+static void
+TestVisits(void)
+{
+    Layout layout = OneMonitor(800, 600);
+    Rng rng;
+    PetEnv env;
+    Pet pets[2];
+    int visits = 0;
+
+    RngSeed(&rng, 9);
+    env = MakeEnv(&layout, &rng);
+    InitHerd(pets, 2, &env);
+
+    for (int i = 0; i < LONG_RUN; i++) {
+        env.now = TimeAtStep(i);
+
+        for (int c = 0; c < 2; c++) {
+            PetPeer peers[MAX_CATS];
+            int was_visiting = pets[c].visiting;
+
+            StepCat(pets, 2, c, &env, peers);
+
+            if (!was_visiting && pets[c].visiting) {
+                visits++;
+
+                /* the spot is right beside the other cat */
+                assert(abs(pets[c].target_x - peers[0].x) == BITMAP_WIDTH);
+                assert(pets[c].target_y == peers[0].y);
+            }
+        }
+    }
+
+    assert(visits > 0);
+}
+
+static void
+TestNoVisitsAlone(void)
+{
+    Layout layout = OneMonitor(800, 600);
+    Rng rng;
+    PetEnv env;
+    Pet pet;
+
+    RngSeed(&rng, 13);
+    env = MakeEnv(&layout, &rng);
+    PetInit(&pet, &env);
+
+    for (int i = 0; i < LONG_RUN; i++) {
+        env.now = TimeAtStep(i);
+        PetStep(&pet, &env);
+
+        assert(!pet.visiting);
+    }
+}
+
 int
 main(void)
 {
@@ -539,6 +679,9 @@ main(void)
     TestScratchWall();
     TestBed();
     TestZoomies();
+    TestSharedBed();
+    TestVisits();
+    TestNoVisitsAlone();
 
     printf("pet tests passed\n");
 
