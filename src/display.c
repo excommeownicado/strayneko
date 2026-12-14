@@ -1,7 +1,5 @@
 #include "strayneko.h"
 
-Sprite Sprites[SPRITE_COUNT] = {0};
-
 /* Returns an enlarged copy of a sprite bitmap (see Config.scale).
  *  The caller must free() it. */
 static unsigned char *
@@ -82,16 +80,13 @@ CreateBedWindow(void)
         XFillRectangle(theDisplay, BedWindow, Bed.gc, 0, 0, SPRITE_WIDTH, SPRITE_HEIGHT);
 }
 
-/* The pictures are shared by all the cats: they are drawn into windows of
- *  the same depth as the root window. */
+/* Every cat has its own set of pictures, drawn in its own colors. */
 void
 InitBitmapAndGCs(void)
 {
     XGCValues theGCValues;
 
     theGCValues.function = GXcopy;
-    theGCValues.foreground = theForegroundColor.pixel;
-    theGCValues.background = theBackgroundColor.pixel;
     theGCValues.fill_style = FillTiled;
     theGCValues.ts_x_origin = 0;
     theGCValues.ts_y_origin = 0;
@@ -101,50 +96,56 @@ InitBitmapAndGCs(void)
         unsigned char *picture = ScaledBits(data->bits);
         unsigned char *mask = ScaledBits(data->mask_bits);
 
-        Sprites[i].pixmap = XCreatePixmapFromBitmapData(
-            theDisplay,
-            theRoot,
-            (char *)picture,
-                                                        SPRITE_WIDTH,
-                                                        SPRITE_HEIGHT,
-                                                        theForegroundColor.pixel,
-                                                        theBackgroundColor.pixel,
-                                                        theDepth
-        );
+        for (int c = 0; c < Config.count; c++) {
+            Sprite *sprite = &Cats[c].sprites[i];
 
-        theGCValues.tile = Sprites[i].pixmap;
+            sprite->pixmap = XCreatePixmapFromBitmapData(
+                theDisplay,
+                theRoot,
+                (char *)picture,
+                                                         SPRITE_WIDTH,
+                                                         SPRITE_HEIGHT,
+                                                         Cats[c].foreground.pixel,
+                                                         Cats[c].background.pixel,
+                                                         theDepth
+            );
 
-        Sprites[i].mask = XCreateBitmapFromData(
-            theDisplay,
-            theRoot,
-            (char *)mask,
-                                                SPRITE_WIDTH,
-                                                SPRITE_HEIGHT
-        );
+            theGCValues.foreground = Cats[c].foreground.pixel;
+            theGCValues.background = Cats[c].background.pixel;
+            theGCValues.tile = sprite->pixmap;
+
+            sprite->mask = XCreateBitmapFromData(
+                theDisplay,
+                theRoot,
+                (char *)mask,
+                                                 SPRITE_WIDTH,
+                                                 SPRITE_HEIGHT
+            );
+
+            sprite->gc = XCreateGC(
+                theDisplay,
+                theRoot,
+                GCFunction |
+                GCForeground |
+                GCBackground |
+                GCTile |
+                GCTileStipXOrigin |
+                GCTileStipYOrigin |
+                GCFillStyle,
+                &theGCValues
+            );
+
+            if (sprite->pixmap == None ||
+                sprite->mask == None ||
+                sprite->gc == NULL) {
+                fprintf(stderr, "%s: failed to create sprite %d\n",
+                        ProgramName, i);
+                exit(1);
+                }
+        }
 
         free(picture);
         free(mask);
-
-        Sprites[i].gc = XCreateGC(
-            theDisplay,
-            theRoot,
-            GCFunction |
-            GCForeground |
-            GCBackground |
-            GCTile |
-            GCTileStipXOrigin |
-            GCTileStipYOrigin |
-            GCFillStyle,
-            &theGCValues
-        );
-
-        if (Sprites[i].pixmap == None ||
-            Sprites[i].mask == None ||
-            Sprites[i].gc == NULL) {
-            fprintf(stderr, "%s: failed to create sprite %d\n",
-                    ProgramName, i);
-            exit(1);
-            }
     }
 }
 
@@ -210,7 +211,7 @@ DrawNeko(Cat *cat, int state, int x, int y, int tick)
     }
 
     sprite_id = SpriteForState(state, tick);
-    sprite = &Sprites[sprite_id];
+    sprite = &cat->sprites[sprite_id];
 
     if ((x != cat->last_x) ||
         (y != cat->last_y) ||
@@ -316,14 +317,16 @@ InitScreen(char *DisplayName)
         }
 
         SetupColors();
+        SetupCatColors();
 
-        theWindowAttributes.background_pixel = theBackgroundColor.pixel;
         theWindowAttributes.override_redirect = True;
 
         theWindowMask = CWBackPixel | CWOverrideRedirect;
 
         for (int i = 0; i < Config.count; i++) {
             Cat *cat = &Cats[i];
+
+            theWindowAttributes.background_pixel = cat->background.pixel;
 
             cat->window = XCreateWindow(theDisplay, theRoot, 0, 0,
                                         SPRITE_WIDTH, SPRITE_HEIGHT,
@@ -375,17 +378,21 @@ Cleanup(void)
     XChangeWindowAttributes(theDisplay, theRoot, CWCursor,
                             &theWindowAttributes);
 
-    for (int i = 0; i < SPRITE_COUNT; i++) {
-        if (Sprites[i].pixmap != None) {
-            XFreePixmap(theDisplay, Sprites[i].pixmap);
-        }
+    for (int c = 0; c < Config.count; c++) {
+        for (int i = 0; i < SPRITE_COUNT; i++) {
+            Sprite *sprite = &Cats[c].sprites[i];
 
-        if (Sprites[i].mask != None) {
-            XFreePixmap(theDisplay, Sprites[i].mask);
-        }
+            if (sprite->pixmap != None) {
+                XFreePixmap(theDisplay, sprite->pixmap);
+            }
 
-        if (Sprites[i].gc != NULL) {
-            XFreeGC(theDisplay, Sprites[i].gc);
+            if (sprite->mask != None) {
+                XFreePixmap(theDisplay, sprite->mask);
+            }
+
+            if (sprite->gc != NULL) {
+                XFreeGC(theDisplay, sprite->gc);
+            }
         }
     }
 
@@ -476,7 +483,7 @@ ProcessEvent(void)
                 break;
             case VisibilityNotify:
                 /* Something covers a cat: raise the cats the next time it is
-                 all*owed, always in the same order. */
+                 *              allowed, always in the same order. */
                 if (theEvent.xvisibility.state != VisibilityUnobscured) {
                     RaiseRequested = True;
                 }

@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "parser.h"
+#include "coats.h"
 #include "sprites.h"
 
 typedef enum {
@@ -14,6 +15,7 @@ typedef enum {
     OPT_SPEED,
     OPT_SCALE,
     OPT_COUNT,
+    OPT_COATS,
     OPT_MONITOR,
     OPT_MIN_WAIT,
     OPT_MAX_WAIT,
@@ -38,6 +40,9 @@ static const OptionDef Options[] = {
       "Enlarge the cat and the bed by an integer factor, 1 to 8", "1" },
     { "count", OPT_COUNT, 1,
       "Number of cats, 1 to 8", "1" },
+    { "coats", OPT_COATS, 1,
+      "Coats of the cats, in order (the list repeats if there are more cats)",
+      "random" },
     { "speed", OPT_SPEED, 1,
       "Maximum distance moved per tick at scale 1, in pixels", "13" },
     { "time", OPT_TIME, 1,
@@ -47,10 +52,10 @@ static const OptionDef Options[] = {
     { "max-wait", OPT_MAX_WAIT, 1,
       "Maximum idle time between walks, in seconds", "150" },
     { "fg", OPT_FOREGROUND, 1,
-      "Color of the outline", "black" },
+      "Color of the outline (replaces the random coats of the cats)", "black" },
     { "foreground", OPT_FOREGROUND, 1, NULL, NULL },
     { "bg", OPT_BACKGROUND, 1,
-      "Color of the body", "white" },
+      "Color of the body (replaces the random coats of the cats)", "white" },
     { "background", OPT_BACKGROUND, 1, NULL, NULL },
     { "bed", OPT_BED, 0,
       "Show a draggable bed (true or false)", "false" },
@@ -110,6 +115,31 @@ SetColor(char *destination, const char *value, const char *name,
     return 1;
 }
 
+static int
+SetCoats(char *destination, const char *value, const char *name,
+         char *error, size_t error_size)
+{
+    size_t length = strlen(value);
+    int items[COATS_ITEMS_MAX];
+    char message[160];
+    char problem[80];
+
+    if (length == 0 || length >= COATS_LIST_MAX) {
+        snprintf(problem, sizeof(problem),
+                 "must be a list of 1 to %d characters", COATS_LIST_MAX - 1);
+        return Fail(error, error_size, name, problem);
+    }
+
+    if (CoatsParse(value, items, COATS_ITEMS_MAX,
+        message, sizeof(message)) < 0) {
+        return Fail(error, error_size, name, message);
+        }
+
+        memcpy(destination, value, length + 1);
+
+    return 1;
+}
+
 int
 ConfigSetOption(ConfigData *config, const char *name, const char *value,
                 char *error, size_t error_size)
@@ -134,6 +164,9 @@ ConfigSetOption(ConfigData *config, const char *name, const char *value,
 
         case OPT_BACKGROUND:
             return SetColor(config->background, value, name, error, error_size);
+
+        case OPT_COATS:
+            return SetCoats(config->coats, value, name, error, error_size);
 
         case OPT_TIME:
             if (!ParseLongOption(value, 1, &number) || number > INT_MAX) {
@@ -304,6 +337,22 @@ ConfigLoadStream(ConfigData *config, FILE *stream, int *error_line,
     return 1;
 }
 
+static int
+WriteCoatList(FILE *stream)
+{
+    if (fputs("# Available: ", stream) == EOF) {
+        return 0;
+    }
+
+    for (int i = 0; i < CoatCount(); i++) {
+        if (fprintf(stream, "%s, ", CoatGet(i)->name) < 0) {
+            return 0;
+        }
+    }
+
+    return fputs("random\n", stream) != EOF;
+}
+
 int
 ConfigWriteTemplate(FILE *stream)
 {
@@ -322,10 +371,17 @@ ConfigWriteTemplate(FILE *stream)
                 continue;
             }
 
-            if (fprintf(stream, "\n# %s\n# %s = %s\n",
-                def->description, def->name, def->example) < 0) {
+            if (fprintf(stream, "\n# %s\n", def->description) < 0) {
                 return 0;
-                }
+            }
+
+            if (def->option == OPT_COATS && !WriteCoatList(stream)) {
+                return 0;
+            }
+
+            if (fprintf(stream, "# %s = %s\n", def->name, def->example) < 0) {
+                return 0;
+            }
         }
 
         return 1;

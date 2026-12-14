@@ -25,6 +25,7 @@ Originally created for personal use, but shared in case someone else finds it us
 * Zoomies mode
 * Optional draggable bed with saved position
 * Several cats that visit and play with each other
+* Random cat coats, or a list you choose
 * Configurable idle time between walks
 * Multi-monitor support
 * Optional monitor restriction
@@ -101,6 +102,7 @@ Available command-line options:
 * `--monitor` – restricts neko to a specified monitor
 * `--scale` – enlarges neko and the bed by an integer factor (1–8), useful on high-resolution screens
 * `--count` – number of cats, 1–8
+* `--coats` – coats of the cats, e.g. `black,orange` (default: random)
 * `--noshape` – disables the X11 SHAPE extension (neko is drawn in a rectangular window)
 
 <details>
@@ -140,7 +142,11 @@ speed = 10
 bg = white
 bed = true
 min-wait = 10
+count = 3
 ```
+
+By default every cat gets a random coat (white, black, gray, orange, brown or
+cream). `coats = white` makes all of them white, as in older versions.
 
 Names are the command-line options without the leading dashes. Switches take
 `true` or `false`. Command-line options override the file; use `--no-bed` to

@@ -214,6 +214,10 @@ GetResources(void)
         ApplyResource("noshape");
     }
 
+    /* Remember if the user chose fg or bg, before the defaults fill them in. */
+    Config.custom_colors = Config.foreground[0] != '\0' ||
+    Config.background[0] != '\0';
+
     if (Config.foreground[0] == '\0') {
         snprintf(Config.foreground, sizeof(Config.foreground),
                  "%s", DEFAULT_FOREGROUND);
@@ -239,34 +243,83 @@ GetResources(void)
     }
 }
 
+/* Allocates a color by name; exits with a message if there is no such color. */
+static void
+AllocColor(XColor *color, const char *name)
+{
+    XColor exact;
+
+    if (!XAllocNamedColor(theDisplay, DefaultColormap(theDisplay, theScreen),
+        name, color, &exact)) {
+        fprintf(stderr, "%s: Can't XAllocNamedColor(\"%s\").\n",
+                ProgramName, name);
+        exit(1);
+        }
+}
+
 void
 SetupColors(void)
 {
-    XColor theExactColor;
-    Colormap theColormap;
-
-    theColormap = DefaultColormap(theDisplay, theScreen);
-
     if (theDepth == 1) {
         snprintf(Config.foreground, sizeof(Config.foreground), "black");
         snprintf(Config.background, sizeof(Config.background), "white");
     }
 
-    if (!XAllocNamedColor(theDisplay, theColormap,
-        Config.foreground,
-        &theForegroundColor, &theExactColor)) {
-        fprintf(stderr, "%s: Can't XAllocNamedColor(\"%s\").\n",
-                ProgramName, Config.foreground);
-        exit(1);
-        }
+    AllocColor(&theForegroundColor, Config.foreground);
+    AllocColor(&theBackgroundColor, Config.background);
+}
 
-        if (!XAllocNamedColor(theDisplay, theColormap,
-            Config.background,
-            &theBackgroundColor, &theExactColor)) {
-            fprintf(stderr, "%s: Can't XAllocNamedColor(\"%s\").\n",
-                    ProgramName, Config.background);
-            exit(1);
-            }
+/* Chooses the colors of every cat: its coat (random ones unless the
+ *  configuration says otherwise) or, if only fg/bg were set, the same
+ *  colors for all. */
+void
+SetupCatColors(void)
+{
+    int list[COATS_ITEMS_MAX];
+    int shuffled[COAT_MAX];
+    int assigned[CAT_MAX_COUNT];
+    int coat_count = CoatCount();
+    int list_count;
+    char error[256];
+    Rng rng;
+
+    if (theDepth == 1 || (Config.coats[0] == '\0' && Config.custom_colors)) {
+        for (int i = 0; i < Config.count; i++) {
+            Cats[i].foreground = theForegroundColor;
+            Cats[i].background = theBackgroundColor;
+        }
+        return;
+    }
+
+    list_count = CoatsParse(Config.coats, list, COATS_ITEMS_MAX,
+                            error, sizeof(error));
+    if (list_count < 0) {
+        fprintf(stderr, "%s: coats: %s\n", ProgramName, error);
+        exit(1);
+    }
+
+    /* A random order of all the coats: random cats take them in turn. */
+    RngSeed(&rng, (unsigned long long)time(NULL) ^
+    ((unsigned long long)getpid() << 32));
+    for (int i = 0; i < coat_count; i++) {
+        shuffled[i] = i;
+    }
+    for (int i = coat_count - 1; i > 0; i--) {
+        int j = RngRange(&rng, i + 1);
+        int swap = shuffled[i];
+
+        shuffled[i] = shuffled[j];
+        shuffled[j] = swap;
+    }
+
+    CoatsAssign(list, list_count, Config.count, shuffled, assigned);
+
+    for (int i = 0; i < Config.count; i++) {
+        const Coat *coat = CoatGet(assigned[i]);
+
+        AllocColor(&Cats[i].foreground, coat->foreground);
+        AllocColor(&Cats[i].background, coat->background);
+    }
 }
 
 void

@@ -10,6 +10,7 @@ strayneko \- desktop pet that wanders around your screen
 [\fB--monitor\fP \fIn\fP]
 [\fB--scale\fP \fIfactor\fP]
 [\fB--count\fP \fInumber\fP]
+[\fB--coats\fP \fIlist\fP]
 [\fB--time\fP \fImicroseconds\fP]
 [\fB--speed\fP \fIpixels\fP]
 [\fB--min-wait\fP \fIseconds\fP]
@@ -85,6 +86,25 @@ Show several cats, from 1 to 8.
 The default is 1.
 The cats visit each other, sometimes start a game that wakes the neighbours up
 and share the single bed, which only one of them can use at a time.
+
+.TP
+.BI --coats " list"
+Choose the coats of the cats: a comma-separated list of white, black, gray,
+orange, brown, cream or random.
+Cat number 1 takes the first entry, cat number 2 the second and so on; the
+list repeats if there are more cats than entries.
+By default every cat gets a random coat, so
+.B --coats white
+gives all the cats the classic look.
+.B --fg
+or
+.B --bg
+without
+.B --coats
+give all the cats the same colors instead; the bed always uses
+.B --fg
+and
+.BR --bg .
 
 .TP
 .BI --time " microseconds"

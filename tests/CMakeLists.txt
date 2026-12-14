@@ -38,6 +38,12 @@ add_neko_test(test_settings
     test_settings.c
     ${PROJECT_SOURCE_DIR}/src/settings.c
     ${PROJECT_SOURCE_DIR}/src/parser.c
+    ${PROJECT_SOURCE_DIR}/src/coats.c
+)
+
+add_neko_test(test_coats
+    test_coats.c
+    ${PROJECT_SOURCE_DIR}/src/coats.c
 )
 
 add_neko_test(test_autostart

@@ -139,6 +139,41 @@ TestColors(void)
 }
 
 static void
+TestCoats(void)
+{
+    char longest[COATS_LIST_MAX + 1];
+    ConfigData config = Fresh();
+    char error[256] = "";
+    int ok;
+
+    assert(ConfigOptionTakesValue("coats") == 1);
+
+    assert(Accepts("coats", "black"));
+    assert(Accepts("coats", "black, orange"));
+    assert(Accepts("coats", "WHITE,Gray"));
+    assert(Accepts("coats", "random"));
+    assert(!Accepts("coats", ""));
+    assert(!Accepts("coats", "blak"));
+    assert(!Accepts("coats", "black,,gray"));
+    assert(!Accepts("coats", "black,"));
+
+    memset(longest, 'a', sizeof(longest));
+    longest[COATS_LIST_MAX] = '\0';
+    assert(!Accepts("coats", longest));
+
+    ok = ConfigSetOption(&config, "coats", "black, orange",
+                         error, sizeof(error));
+    assert(ok);
+    assert(strcmp(config.coats, "black, orange") == 0);
+
+    /* a rejected list leaves the setting untouched */
+    ok = ConfigSetOption(&config, "coats", "blak", error, sizeof(error));
+    assert(!ok);
+    assert(strcmp(config.coats, "black, orange") == 0);
+    assert(strstr(error, "blak") != NULL);
+}
+
+static void
 TestSwitches(void)
 {
     const char *names[] = { "bed", "noshape" };
@@ -312,7 +347,7 @@ static void
 TestTemplate(void)
 {
     static const char *const names[] = {
-        "scale", "count", "speed", "time", "min-wait", "max-wait",
+        "scale", "count", "coats", "speed", "time", "min-wait", "max-wait",
         "fg", "bg", "bed", "monitor", "noshape"
     };
     ConfigData config = Fresh();
@@ -369,6 +404,7 @@ TestTemplate(void)
     assert(ok);
     assert(config.scale == 1);
     assert(config.count == 1);
+    assert(strcmp(config.coats, "random") == 0);
     assert(config.speed == 13.0);
     assert(config.interval_time == 125000);
     assert(config.min_wait == 20);
@@ -386,6 +422,7 @@ main(void)
     TestOptionNames();
     TestNumbers();
     TestColors();
+    TestCoats();
     TestSwitches();
     TestValuesAreStored();
     TestFile();

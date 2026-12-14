@@ -8,6 +8,7 @@ add_executable(strayneko
     pet.c
     sprites.c
     settings.c
+    coats.c
     autostart.c
     parser.c
 )

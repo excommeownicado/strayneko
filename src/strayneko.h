@@ -6,6 +6,7 @@
 #include "sprites.h"
 #include "settings.h"
 #include "autostart.h"
+#include "coats.h"
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -51,6 +52,11 @@ typedef struct {
     Window window;
     Bool mapped;
 
+    /* The cat's colors and its own pictures drawn in them. */
+    XColor foreground;
+    XColor background;
+    Sprite sprites[SPRITE_COUNT];
+
     /* What was last drawn on screen; used to skip redundant redraws. */
     int last_x;
     int last_y;
@@ -89,8 +95,6 @@ extern Window BedWindow;
 extern unsigned int WindowWidth;
 extern unsigned int WindowHeight;
 
-extern Sprite Sprites[SPRITE_COUNT];
-
 extern XColor theForegroundColor;
 extern XColor theBackgroundColor;
 
@@ -119,6 +123,7 @@ int EnableAutostart(void);
 int DisableAutostart(void);
 int WriteConfigFile(void);
 void SetupColors(void);
+void SetupCatColors(void);
 void InitMonitors(void);
 void PlaceBedOnMonitor(void);
 void InitScreen(char *DisplayName);
