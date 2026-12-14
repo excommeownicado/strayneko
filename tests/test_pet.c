@@ -800,6 +800,7 @@ TestSocialLife(void)
             int was_waiting = pets[c].waiting;
             int was_visiting = pets[c].visiting;
             int was_running = pets[c].zoomies;
+            time_t old_knock = pets[c].knock_until;
 
             StepCat(pets, 3, c, &env, peers);
 
@@ -809,9 +810,14 @@ TestSocialLife(void)
             /* a visitor sits down next to someone */
             if (!was_waiting && pets[c].waiting && pets[c].visiting) {
                 arrivals++;
-                if (pets[c].knock_until > env.now) {
+                if (pets[c].knock_until != old_knock) {
                     knocks++;
                 }
+            }
+
+            /* only a game wakes the neighbours: no game, no knocking */
+            if (pets[c].knock_until != old_knock) {
+                assert(pets[c].zoomies);
             }
 
             /* a running cat dashes towards another cat */
@@ -823,7 +829,7 @@ TestSocialLife(void)
 
     assert(arrivals > 20);
 
-    /* visitors wake the neighbours sometimes, but not every time */
+    /* some visits turn into a game that wakes the neighbours, not all */
     assert(knocks > 0);
     assert(knocks < arrivals);
 

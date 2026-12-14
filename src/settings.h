@@ -9,6 +9,9 @@
 
 #define COLOR_NAME_MAX 64
 
+/* The largest number of cats on the screen. */
+#define CAT_MAX_COUNT 8
+
 typedef struct {
     /* An empty string means "not set yet". */
     char foreground[COLOR_NAME_MAX];
@@ -24,6 +27,7 @@ typedef struct {
     int restrict_monitor;   /* -1 = any monitor */
 
     int scale;              /* 0 = not set yet (the default is 1) */
+    int count;              /* 0 = not set yet (the default is 1) */
     int bed;
 } ConfigData;
 

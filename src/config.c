@@ -231,6 +231,9 @@ GetResources(void)
     if (Config.scale == 0) {
         Config.scale = 1;
     }
+    if (Config.count == 0) {
+        Config.count = 1;
+    }
     if (Config.no_shape == NOTDEFINED) {
         Config.no_shape = False;
     }

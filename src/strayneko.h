@@ -45,15 +45,18 @@ typedef struct {
     Pixmap mask;
 } Sprite;
 
-/* What was last drawn on screen; used to skip redundant redraws. */
+/* One cat: its behaviour, its window and what was last drawn in it. */
 typedef struct {
+    Pet pet;
+    Window window;
+    Bool mapped;
+
+    /* What was last drawn on screen; used to skip redundant redraws. */
     int last_x;
     int last_y;
     GC last_gc;
     SpriteID last_sprite;
-
-    int raise_window_delay;
-} NekoView;
+} Cat;
 
 typedef struct {
     int x;
@@ -70,7 +73,7 @@ typedef struct {
     Pixmap mask;
 } BedData;
 
-extern NekoView View;
+extern Cat Cats[CAT_MAX_COUNT];
 extern BedData Bed;
 extern ConfigData Config;
 
@@ -81,7 +84,6 @@ extern Display *theDisplay;
 extern int theScreen;
 extern unsigned int theDepth;
 extern Window theRoot;
-extern Window theWindow;
 extern Window BedWindow;
 
 extern unsigned int WindowWidth;
@@ -95,7 +97,8 @@ extern XColor theBackgroundColor;
 extern int Synchronous;
 extern volatile sig_atomic_t TerminationRequested;
 
-extern Bool DontMapped;
+/* Ticks to wait before the cats' windows may be raised again. */
+extern int RaiseWindowDelay;
 
 extern Layout ScreenLayout;
 
@@ -123,8 +126,9 @@ void Cleanup(void);
 void CleanupHandler(int signum);
 Bool LoadBedPosition(void);
 void SaveBedPosition(void);
-void DrawNeko(int state, int x, int y, int tick);
-void RedrawNeko(void);
+void DrawNeko(Cat *cat, int state, int x, int y, int tick);
+void RedrawNeko(Cat *cat);
+void UpdateWindowStacking(void);
 Bool ProcessKeyPress(XKeyEvent *theKeyEvent);
 Bool ProcessEvent(void);
 void ProcessNeko(void);

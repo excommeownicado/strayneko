@@ -35,6 +35,7 @@ static void
 TestOptionNames(void)
 {
     assert(ConfigOptionTakesValue("scale") == 1);
+    assert(ConfigOptionTakesValue("count") == 1);
     assert(ConfigOptionTakesValue("fg") == 1);
     assert(ConfigOptionTakesValue("foreground") == 1);
     assert(ConfigOptionTakesValue("min-wait") == 1);
@@ -63,6 +64,16 @@ TestNumbers(void)
     assert(!Accepts("scale", "abc"));
     assert(!Accepts("scale", ""));
     assert(!Accepts("scale", "2.5"));
+
+    /* count */
+    assert(Accepts("count", "1"));
+    snprintf(text, sizeof(text), "%d", CAT_MAX_COUNT);
+    assert(Accepts("count", text));
+    snprintf(text, sizeof(text), "%d", CAT_MAX_COUNT + 1);
+    assert(!Accepts("count", text));
+    assert(!Accepts("count", "0"));
+    assert(!Accepts("count", "-1"));
+    assert(!Accepts("count", "two"));
 
     /* time */
     assert(Accepts("time", "1"));
@@ -301,7 +312,7 @@ static void
 TestTemplate(void)
 {
     static const char *const names[] = {
-        "scale", "speed", "time", "min-wait", "max-wait",
+        "scale", "count", "speed", "time", "min-wait", "max-wait",
         "fg", "bg", "bed", "monitor", "noshape"
     };
     ConfigData config = Fresh();
@@ -357,6 +368,7 @@ TestTemplate(void)
     ok = Load(&config, settings, &error_line, error, sizeof(error));
     assert(ok);
     assert(config.scale == 1);
+    assert(config.count == 1);
     assert(config.speed == 13.0);
     assert(config.interval_time == 125000);
     assert(config.min_wait == 20);

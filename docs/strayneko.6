@@ -9,6 +9,7 @@ strayneko \- desktop pet that wanders around your screen
 [\fB--version\fP]
 [\fB--monitor\fP \fIn\fP]
 [\fB--scale\fP \fIfactor\fP]
+[\fB--count\fP \fInumber\fP]
 [\fB--time\fP \fImicroseconds\fP]
 [\fB--speed\fP \fIpixels\fP]
 [\fB--min-wait\fP \fIseconds\fP]
@@ -77,6 +78,13 @@ Restrict the cat and bed to the specified XRandR monitor.
 .BI --scale " factor"
 Enlarge the cat and the bed by an integer factor from 1 to 8.
 The default is 1.
+
+.TP
+.BI --count " number"
+Show several cats, from 1 to 8.
+The default is 1.
+The cats visit each other, sometimes start a game that wakes the neighbours up
+and share the single bed, which only one of them can use at a time.
 
 .TP
 .BI --time " microseconds"

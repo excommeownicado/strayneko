@@ -13,6 +13,7 @@ typedef enum {
     OPT_TIME,
     OPT_SPEED,
     OPT_SCALE,
+    OPT_COUNT,
     OPT_MONITOR,
     OPT_MIN_WAIT,
     OPT_MAX_WAIT,
@@ -35,6 +36,8 @@ typedef struct {
 static const OptionDef Options[] = {
     { "scale", OPT_SCALE, 1,
       "Enlarge the cat and the bed by an integer factor, 1 to 8", "1" },
+    { "count", OPT_COUNT, 1,
+      "Number of cats, 1 to 8", "1" },
     { "speed", OPT_SPEED, 1,
       "Maximum distance moved per tick at scale 1, in pixels", "13" },
     { "time", OPT_TIME, 1,
@@ -155,6 +158,15 @@ ConfigSetOption(ConfigData *config, const char *name, const char *value,
                 return Fail(error, error_size, name, problem);
             }
             config->scale = (int)number;
+            return 1;
+
+        case OPT_COUNT:
+            if (!ParseLongOption(value, 1, &number) || number > CAT_MAX_COUNT) {
+                snprintf(problem, sizeof(problem),
+                         "must be an integer from 1 to %d", CAT_MAX_COUNT);
+                return Fail(error, error_size, name, problem);
+            }
+            config->count = (int)number;
             return 1;
 
         case OPT_MONITOR:

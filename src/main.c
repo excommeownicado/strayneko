@@ -26,6 +26,7 @@ static char *message[] = {
     "Options are:",
     "--monitor <number>\t: neko appears on specified monitor",
     "--scale <factor>\t: enlarge neko and bed by an integer factor, 1 to 8 (default: 1)",
+    "--count <number>\t: number of cats, 1 to 8 (default: 1)",
     "--fg <color>\t\t: foreground color",
     "--bg <color>\t\t: background color",
     "--noshape\t\t: disable the X11 SHAPE extension",

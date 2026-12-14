@@ -82,6 +82,8 @@ CreateBedWindow(void)
         XFillRectangle(theDisplay, BedWindow, Bed.gc, 0, 0, SPRITE_WIDTH, SPRITE_HEIGHT);
 }
 
+/* The pictures are shared by all the cats: they are drawn into windows of
+ *  the same depth as the root window. */
 void
 InitBitmapAndGCs(void)
 {
@@ -125,7 +127,7 @@ InitBitmapAndGCs(void)
 
         Sprites[i].gc = XCreateGC(
             theDisplay,
-            theWindow,
+            theRoot,
             GCFunction |
             GCForeground |
             GCBackground |
@@ -146,46 +148,97 @@ InitBitmapAndGCs(void)
     }
 }
 
-void
-DrawNeko(int state, int x, int y, int tick)
+static Cat *
+FindCat(Window window)
 {
+    for (int i = 0; i < Config.count; i++) {
+        if (Cats[i].window == window) {
+            return &Cats[i];
+        }
+    }
+
+    return NULL;
+}
+
+/* Set when a cat has been covered by another window. */
+static Bool RaiseRequested = False;
+
+/* Puts the cats above everything and the bed right below them, so the bed
+ *  is always behind every cat. */
+static void
+RestackWindows(void)
+{
+    Window order[CAT_MAX_COUNT + 1];
+    int count = 0;
+
+    /* From top to bottom: the last cat first, the bed last. */
+    for (int i = Config.count - 1; i >= 0; i--) {
+        order[count++] = Cats[i].window;
+    }
+    if (Bed.enabled) {
+        order[count++] = BedWindow;
+    }
+
+    XRaiseWindow(theDisplay, order[0]);
+    XRestackWindows(theDisplay, order, count);
+}
+
+/* Called once per tick. The windows are raised at most once in a while,
+ *  even if something keeps covering them, but a request is never lost. */
+void
+UpdateWindowStacking(void)
+{
+    if (RaiseWindowDelay > 0) {
+        RaiseWindowDelay--;
+    }
+
+    if (RaiseRequested && RaiseWindowDelay == 0) {
+        RestackWindows();
+        RaiseRequested = False;
+        RaiseWindowDelay = DEFAULT_RAISE_WAIT;
+    }
+}
+
+void
+DrawNeko(Cat *cat, int state, int x, int y, int tick)
+{
+    SpriteID sprite_id;
+    Sprite *sprite;
+
     if (state < 0 || state >= NEKO_STATE_COUNT) {
         return;
     }
 
-    SpriteID sprite_id = SpriteForState(state, tick);
-    Sprite *sprite = &Sprites[sprite_id];
-    GC DrawGC = sprite->gc;
-    Pixmap DrawMask = sprite->mask;
+    sprite_id = SpriteForState(state, tick);
+    sprite = &Sprites[sprite_id];
 
-    if ((x != View.last_x) ||
-        (y != View.last_y) ||
-        (DrawGC != View.last_gc) ||
-        (sprite_id != View.last_sprite)) {
+    if ((x != cat->last_x) ||
+        (y != cat->last_y) ||
+        (sprite->gc != cat->last_gc) ||
+        (sprite_id != cat->last_sprite)) {
         XWindowChanges theChanges;
 
     theChanges.x = x;
     theChanges.y = y;
-    XConfigureWindow(theDisplay, theWindow, CWX | CWY, &theChanges);
+    XConfigureWindow(theDisplay, cat->window, CWX | CWY, &theChanges);
     #ifdef SHAPE
     if (Config.no_shape == False) {
-        XShapeCombineMask(theDisplay, theWindow, ShapeBounding,
-                          0, 0, DrawMask, ShapeSet);
+        XShapeCombineMask(theDisplay, cat->window, ShapeBounding,
+                          0, 0, sprite->mask, ShapeSet);
     }
     #endif
-    if (DontMapped) {
-        XMapWindow(theDisplay, theWindow);
-        DontMapped = 0;
+    if (!cat->mapped) {
+        XMapWindow(theDisplay, cat->window);
+        cat->mapped = True;
     }
-    XFillRectangle(theDisplay, theWindow, DrawGC,
+    XFillRectangle(theDisplay, cat->window, sprite->gc,
                    0, 0, SPRITE_WIDTH, SPRITE_HEIGHT);
         }
 
-        XFlush(theDisplay);
-        View.last_x = x;
-        View.last_y = y;
-        View.last_gc = DrawGC;
-        View.last_sprite = sprite_id;
+        cat->last_x = x;
+        cat->last_y = y;
+        cat->last_gc = sprite->gc;
+        cat->last_sprite = sprite_id;
 }
 
 void
@@ -269,33 +322,46 @@ InitScreen(char *DisplayName)
 
         theWindowMask = CWBackPixel | CWOverrideRedirect;
 
-        theWindow = XCreateWindow(theDisplay, theRoot, 0, 0,
-                                  SPRITE_WIDTH, SPRITE_HEIGHT,
-                                  0, theDepth, InputOutput, CopyFromParent,
-                                  theWindowMask, &theWindowAttributes);
+        for (int i = 0; i < Config.count; i++) {
+            Cat *cat = &Cats[i];
 
-        if (theWindow == None) {
-            fprintf(stderr, "%s: failed to create neko window\n",
-                    ProgramName);
-            exit(1);
-        }
+            cat->window = XCreateWindow(theDisplay, theRoot, 0, 0,
+                                        SPRITE_WIDTH, SPRITE_HEIGHT,
+                                        0, theDepth, InputOutput, CopyFromParent,
+                                        theWindowMask, &theWindowAttributes);
 
-        #ifdef SHAPE
-        if (!Config.no_shape) {
-            /* Empty input region: mouse clicks pass through the cat. */
-            XShapeCombineRectangles(theDisplay, theWindow, ShapeInput,
-                                    0, 0, NULL, 0, ShapeSet, Unsorted);
+            if (cat->window == None) {
+                fprintf(stderr, "%s: failed to create neko window\n",
+                        ProgramName);
+                exit(1);
+            }
+
+            cat->mapped = False;
+            cat->last_x = 0;
+            cat->last_y = 0;
+            cat->last_gc = NULL;
+            cat->last_sprite = SPRITE_COUNT;
+
+            #ifdef SHAPE
+            if (!Config.no_shape) {
+                /* Empty input region: mouse clicks pass through the cat. */
+                XShapeCombineRectangles(theDisplay, cat->window, ShapeInput,
+                                        0, 0, NULL, 0, ShapeSet, Unsorted);
+            }
+            #endif
+
+            XSelectInput(theDisplay, cat->window,
+                         ExposureMask | VisibilityChangeMask | KeyPressMask);
         }
-        #endif
 
         InitBitmapAndGCs();
-
-        XSelectInput(theDisplay, theWindow,
-                     ExposureMask | VisibilityChangeMask | KeyPressMask);
 
         if (Bed.enabled) {
             CreateBedWindow();
         }
+
+        /* The bed was created last, so put it below the cats right away. */
+        RestackWindows();
 
         XFlush(theDisplay);
 }
@@ -393,8 +459,12 @@ ProcessEvent(void)
                     if (Bed.enabled && theEvent.xexpose.window == BedWindow) {
                         XFillRectangle(theDisplay, BedWindow, Bed.gc, 0, 0,
                                        SPRITE_WIDTH, SPRITE_HEIGHT);
-                    } else if (theEvent.xexpose.window == theWindow) {
-                        RedrawNeko();
+                    } else {
+                        Cat *cat = FindCat(theEvent.xexpose.window);
+
+                        if (cat != NULL) {
+                            RedrawNeko(cat);
+                        }
                     }
                 }
                 break;
@@ -405,9 +475,10 @@ ProcessEvent(void)
                 }
                 break;
             case VisibilityNotify:
-                if (View.raise_window_delay == 0) {
-                    XRaiseWindow(theDisplay, theWindow);
-                    View.raise_window_delay = DEFAULT_RAISE_WAIT;
+                /* Something covers a cat: raise the cats the next time it is
+                 all*owed, always in the same order. */
+                if (theEvent.xvisibility.state != VisibilityUnobscured) {
+                    RaiseRequested = True;
                 }
                 break;
             case ButtonPress:
@@ -452,9 +523,13 @@ ProcessEvent(void)
 }
 
 void
-RedrawNeko(void)
+RedrawNeko(Cat *cat)
 {
-    XFillRectangle(theDisplay, theWindow, View.last_gc,
+    if (cat->last_gc == NULL) {
+        return;
+    }
+
+    XFillRectangle(theDisplay, cat->window, cat->last_gc,
                    0, 0, SPRITE_WIDTH, SPRITE_HEIGHT);
     XFlush(theDisplay);
 }

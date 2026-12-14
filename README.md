@@ -24,6 +24,7 @@ Originally created for personal use, but shared in case someone else finds it us
 * Random spawn position
 * Zoomies mode
 * Optional draggable bed with saved position
+* Several cats that visit and play with each other
 * Configurable idle time between walks
 * Multi-monitor support
 * Optional monitor restriction
@@ -99,6 +100,7 @@ Available command-line options:
 * `--time` – sets the interval between animation frames
 * `--monitor` – restricts neko to a specified monitor
 * `--scale` – enlarges neko and the bed by an integer factor (1–8), useful on high-resolution screens
+* `--count` – number of cats, 1–8
 * `--noshape` – disables the X11 SHAPE extension (neko is drawn in a rectangular window)
 
 <details>

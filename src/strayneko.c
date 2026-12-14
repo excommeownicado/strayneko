@@ -6,9 +6,7 @@
 const char *ClassName = "Strayneko";
 char *ProgramName;
 
-NekoView View = {
-    .last_sprite = SPRITE_COUNT
-};
+Cat Cats[CAT_MAX_COUNT];
 
 BedData Bed = {
     .x = 500,
@@ -29,7 +27,6 @@ Display *theDisplay;
 int theScreen;
 unsigned int theDepth;
 Window theRoot;
-Window theWindow;
 Window BedWindow;
 
 unsigned int WindowWidth;
@@ -41,7 +38,7 @@ XColor theBackgroundColor;
 int Synchronous = False;
 volatile sig_atomic_t TerminationRequested = 0;
 
-Bool DontMapped = True;
+int RaiseWindowDelay = 0;
 
 Layout ScreenLayout = { .restrict_monitor = -1 };
 
@@ -116,7 +113,7 @@ WaitForNextTick(long long deadline_us)
     }
 }
 
-/* Describes the current outside world for the cat. */
+/* Describes the current outside world for the cats. */
 static PetEnv
 MakePetEnv(Rng *rng)
 {
@@ -152,34 +149,51 @@ MakePetEnv(Rng *rng)
 void
 ProcessNeko(void)
 {
-    Pet pet;
     Rng rng;
     PetEnv env;
+    PetPeer peers[CAT_MAX_COUNT];
     long long next_tick_us;
 
     RngSeed(&rng, (unsigned long long)time(NULL) ^
     ((unsigned long long)getpid() << 32));
 
     env = MakePetEnv(&rng);
-    PetInit(&pet, &env);
+    for (int i = 0; i < Config.count; i++) {
+        PetInit(&Cats[i].pet, &env);
+    }
 
     if (ForceTargetFlag) {
-        PetForceTarget(&pet, &env, ForceTargetX, ForceTargetY);
+        PetForceTarget(&Cats[0].pet, &env, ForceTargetX, ForceTargetY);
     }
 
     next_tick_us = NowUs();
 
     while (!TerminationRequested) {
-        PetFrame frame;
         long long now_us;
 
         env = MakePetEnv(&rng);
-        frame = PetStep(&pet, &env);
-        DrawNeko(frame.state, frame.x, frame.y, frame.tick);
 
-        if (View.raise_window_delay > 0) {
-            View.raise_window_delay--;
+        for (int i = 0; i < Config.count; i++) {
+            PetFrame frame;
+            int count = 0;
+
+            /* Each cat sees the others as they are right now, including
+             *              the ones that have already moved during this tick. */
+            for (int j = 0; j < Config.count; j++) {
+                if (j != i) {
+                    peers[count++] = PetAsPeer(&Cats[j].pet, env.now);
+                }
+            }
+            env.peers = peers;
+            env.peer_count = count;
+
+            frame = PetStep(&Cats[i].pet, &env);
+            DrawNeko(&Cats[i], frame.state, frame.x, frame.y, frame.tick);
         }
+
+        XFlush(theDisplay);
+
+        UpdateWindowStacking();
 
         next_tick_us += Config.interval_time;
 

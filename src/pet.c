@@ -20,8 +20,7 @@
 #define VISIT_PERCENT 60
 
 /* How the cats react to each other. Chances are in percent. */
-#define WAKE_PERCENT 50             /* an arriving visitor wakes sleepers */
-#define KNOCK_SECONDS 2             /* ... for this long */
+#define KNOCK_SECONDS 2             /* a game wakes the neighbours for this long */
 #define WAKE_RANGE 2                /* in sprite sizes */
 #define PLAY_PERCENT 40             /* an arriving visitor starts zoomies */
 #define JOIN_RANGE 3                /* in sprite sizes */
@@ -390,18 +389,19 @@ ReactToPeers(Pet *pet, const PetEnv *env)
     }
 }
 
-/* A visitor has just sat down next to another cat: it may wake the
- *  neighbours up and start a game of zoomies. */
+/* A visitor has just sat down next to another cat: the visit may turn
+ *  into a game of zoomies. Only a game wakes the neighbours up; a quiet
+ *  visit leaves sleeping and resting cats alone. */
 static void
 ArriveAsVisitor(Pet *pet, const PetEnv *env)
 {
-    if (RngRange(env->rng, 100) < WAKE_PERCENT) {
-        pet->knock_until = env->now + KNOCK_SECONDS;
-    }
-
     if (!pet->zoomies && env->now >= pet->zoomies_ready_time &&
         RngRange(env->rng, 100) < PLAY_PERCENT) {
         StartZoomies(pet, env);
+        }
+
+        if (pet->zoomies) {
+            pet->knock_until = env->now + KNOCK_SECONDS;
         }
 }
 
