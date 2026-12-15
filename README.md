@@ -143,6 +143,7 @@ bg = white
 bed = true
 min-wait = 10
 count = 3
+coats = black, orange
 ```
 
 By default every cat gets a random coat (white, black, gray, orange, brown or

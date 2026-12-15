@@ -37,16 +37,16 @@ CreateBedWindow(void)
         theDisplay,
         theRoot,
         (const char *)picture,
-                                       SPRITE_WIDTH,
-                                       SPRITE_HEIGHT
+         SPRITE_WIDTH,
+         SPRITE_HEIGHT
     );
 
     Bed.mask = XCreateBitmapFromData(
         theDisplay,
         theRoot,
         (const char *)mask,
-                                     SPRITE_WIDTH,
-                                     SPRITE_HEIGHT
+         SPRITE_WIDTH,
+         SPRITE_HEIGHT
     );
 
     free(picture);
@@ -103,11 +103,11 @@ InitBitmapAndGCs(void)
                 theDisplay,
                 theRoot,
                 (char *)picture,
-                                                         SPRITE_WIDTH,
-                                                         SPRITE_HEIGHT,
-                                                         Cats[c].foreground.pixel,
-                                                         Cats[c].background.pixel,
-                                                         theDepth
+                SPRITE_WIDTH,
+                SPRITE_HEIGHT,
+                Cats[c].foreground.pixel,
+                Cats[c].background.pixel,
+                theDepth
             );
 
             theGCValues.foreground = Cats[c].foreground.pixel;
@@ -118,8 +118,8 @@ InitBitmapAndGCs(void)
                 theDisplay,
                 theRoot,
                 (char *)mask,
-                                                 SPRITE_WIDTH,
-                                                 SPRITE_HEIGHT
+                SPRITE_WIDTH,
+                SPRITE_HEIGHT
             );
 
             sprite->gc = XCreateGC(
