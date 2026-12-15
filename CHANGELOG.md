@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+## [1.2.0]
+
 ### Added
 
 * Added `--write-config`, which creates a commented configuration file template.
