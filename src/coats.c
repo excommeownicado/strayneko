@@ -3,14 +3,31 @@
 #include <stdio.h>
 #include <string.h>
 
-/* The palette. The first coat is the classic look. */
+/* The palette. The first coat is the classic look.
+ * Columns: name, outline color, body color. */
 static const Coat Coats[] = {
-    { "white",  "black",   "white"   },
-    { "black",  "#d0d0d0", "#262626" },
-    { "gray",   "#2e2e2e", "#9a9a9a" },
-    { "orange", "#4a2308", "#f0903a" },
-    { "brown",  "#24140a", "#8a5a34" },
-    { "cream",  "#4d3b2a", "#f5e6c4" }
+    { "white",    "black", "white"   },
+    { "black",    "black", "#292b35" },
+    { "gray",     "black", "#929292" },
+    { "peach",    "black", "#f2b994" },
+    { "orange",   "black", "#e99a45" },
+    { "caramel",  "black", "#c58a53" },
+    { "brown",    "black", "#80543f" },
+    { "cream",    "black", "#e8c99b" },
+    { "slate",    "black", "#8696ab" },
+
+    { "yellow",   "black", "#ebd58c" },
+    { "coral",    "black", "#e87970" },
+    { "pink",     "black", "#eba8b8" },
+    { "wine",     "black", "#a64f68" },
+    { "lavender", "black", "#b9a5dd" },
+    { "indigo",   "black", "#6966a8" },
+    { "blue",     "black", "#557fc9" },
+    { "sky",      "black", "#9dcbe5" },
+    { "teal",     "black", "#55bdb5" },
+    { "green",    "black", "#55a77d" },
+    { "mint",     "black", "#a8d5bd" }
+
 };
 
 _Static_assert(sizeof(Coats) / sizeof(Coats[0]) <= COAT_MAX,

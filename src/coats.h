@@ -10,7 +10,7 @@
 #define COAT_RANDOM (-1)
 
 /* The most coats the palette may hold. */
-#define COAT_MAX 16
+#define COAT_MAX 32
 
 /* The most entries in a list of coats. */
 #define COATS_ITEMS_MAX 32
