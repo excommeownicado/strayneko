@@ -107,7 +107,7 @@ TestParse(void)
 static void
 TestAssign(void)
 {
-    int shuffled[COAT_MAX];
+    int shuffled[COAT_MAX] = {0};
     int result[COAT_MAX + 1];
     int count = CoatCount();
 
