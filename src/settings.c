@@ -121,7 +121,7 @@ SetCoats(char *destination, const char *value, const char *name,
 {
     size_t length = strlen(value);
     int items[COATS_ITEMS_MAX];
-    char message[160];
+    char message[256];
     char problem[80];
 
     if (length == 0 || length >= COATS_LIST_MAX) {
@@ -350,7 +350,18 @@ WriteCoatList(FILE *stream)
         }
     }
 
-    return fputs("random\n", stream) != EOF;
+    if (fputs("random\n# Groups (a random coat of the group): ", stream) == EOF) {
+        return 0;
+    }
+
+    for (int i = 0; i < CoatGroupCount(); i++) {
+        if (fprintf(stream, "%s%s", CoatGroupName(i),
+            i + 1 < CoatGroupCount() ? ", " : "\n") < 0) {
+            return 0;
+            }
+    }
+
+    return 1;
 }
 
 int

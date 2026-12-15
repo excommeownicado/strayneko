@@ -152,12 +152,124 @@ TestAssign(void)
     }
 }
 
+static int
+GroupIndex(const char *name)
+{
+    for (int g = 0; g < CoatGroupCount(); g++) {
+        if (strcmp(CoatGroupName(g), name) == 0) {
+            return g;
+        }
+    }
+
+    fprintf(stderr, "no group named %s\n", name);
+    abort();
+}
+
+static void
+TestGroups(void)
+{
+    int natural = GroupIndex("natural");
+    int fantasy = GroupIndex("fantasy");
+
+    assert(CoatGroupName(-1) == NULL);
+    assert(CoatGroupName(CoatGroupCount()) == NULL);
+
+    for (int g = 0; g < CoatGroupCount(); g++) {
+        int members = 0;
+
+        /* a group name must not be mistaken for a coat */
+        assert(strcmp(CoatGroupName(g), "random") != 0);
+
+        for (int h = g + 1; h < CoatGroupCount(); h++) {
+            assert(strcmp(CoatGroupName(g), CoatGroupName(h)) != 0);
+        }
+
+        for (int i = 0; i < CoatCount(); i++) {
+            assert(strcmp(CoatGet(i)->name, CoatGroupName(g)) != 0);
+            if ((CoatGet(i)->groups >> g) & 1u) {
+                members++;
+            }
+        }
+
+        assert(members > 0);
+    }
+
+    /* every coat is either natural or fantasy, never both */
+    for (int i = 0; i < CoatCount(); i++) {
+        unsigned groups = CoatGet(i)->groups;
+
+        assert(((groups >> natural) & 1u) != ((groups >> fantasy) & 1u));
+    }
+}
+
+static void
+TestGroupEntries(void)
+{
+    int items[COATS_ITEMS_MAX];
+    int shuffled[COAT_MAX] = {0};
+    int result[COAT_MAX + 1];
+    char error[256] = "";
+    int blues = GroupIndex("blues");
+    int count = CoatCount();
+    int members = 0;
+    int n;
+
+    n = CoatsParse("Natural, blues, white", items, COATS_ITEMS_MAX,
+                   error, sizeof(error));
+    assert(n == 3);
+    assert(items[0] == COAT_GROUP_ENTRY(GroupIndex("natural")));
+    assert(items[1] == COAT_GROUP_ENTRY(blues));
+    assert(items[2] == Index("white"));
+    assert(COAT_ENTRY_IS_GROUP(items[0]));
+    assert(!COAT_ENTRY_IS_GROUP(COAT_RANDOM));
+    assert(COAT_ENTRY_GROUP(items[1]) == blues);
+
+    for (int i = 0; i < count; i++) {
+        shuffled[i] = count - 1 - i;
+        if ((CoatGet(i)->groups >> blues) & 1u) {
+            members++;
+        }
+    }
+
+    /* cats of a group take only its coats, and all differ */
+    {
+        int list[] = { COAT_GROUP_ENTRY(blues) };
+
+        CoatsAssign(list, 1, members, shuffled, result);
+        for (int i = 0; i < members; i++) {
+            assert((CoatGet(result[i])->groups >> blues) & 1u);
+            for (int j = 0; j < i; j++) {
+                assert(result[i] != result[j]);
+            }
+        }
+
+        /* more cats than coats in the group: start over */
+        CoatsAssign(list, 1, members + 1, shuffled, result);
+        assert((CoatGet(result[members])->groups >> blues) & 1u);
+    }
+
+    /* a fixed coat is not handed out again to a random cat */
+    {
+        int list[] = { Index("white"), COAT_RANDOM };
+
+        for (int i = 0; i < count; i++) {
+            shuffled[i] = i;
+        }
+
+        CoatsAssign(list, 2, 2, shuffled, result);
+        assert(result[0] == Index("white"));
+        assert(result[1] != Index("white"));
+    }
+}
+
 int
 main(void)
 {
     TestPalette();
     TestParse();
     TestAssign();
+    TestGroups();
+    TestGroupEntries();
 
     printf("coats tests passed\n");
 

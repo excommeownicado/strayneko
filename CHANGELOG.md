@@ -9,6 +9,7 @@ All notable changes to this project are documented here.
 * Added `--write-config`, which creates a commented configuration file template.
 * Added several cats (`--count` and `count` in the configuration file). They visit each other, sometimes start a game that wakes the neighbours up and share the bed.
 * Added cat coats: by default every cat gets a random coat; choose them with `--coats` (or `coats` in the configuration file), for example `coats = white` for the classic look. Setting only `--fg`/`--bg` still gives all the cats the same colors.
+* Coats are sorted into groups (natural, mono, blues, …); a group can be used in `--coats` instead of a coat name.
 
 ## [1.1.0]
 

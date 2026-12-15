@@ -2,33 +2,52 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <stdint.h>
+
+/* Membership in a group, for the table below. */
+#define G(name) (1u << COAT_GROUP_##name)
 
 /* The palette. The first coat is the classic look.
  * Columns: name, outline color, body color. */
 static const Coat Coats[] = {
-    { "white",    "black", "white"   },
-    { "black",    "black", "#292b35" },
-    { "gray",     "black", "#929292" },
-    { "peach",    "black", "#f2b994" },
-    { "orange",   "black", "#e99a45" },
-    { "caramel",  "black", "#c58a53" },
-    { "brown",    "black", "#80543f" },
-    { "cream",    "black", "#e8c99b" },
-    { "slate",    "black", "#8696ab" },
+    { "white",    "black", "white",   G(NATURAL) | G(MONO) },
+    { "black",    "black", "#292b35", G(NATURAL) | G(MONO) },
+    { "gray",     "black", "#929292", G(NATURAL) | G(MONO) },
+    { "peach",    "black", "#f2b994", G(NATURAL) | G(WARM) },
+    { "orange",   "black", "#e99a45", G(NATURAL) | G(WARM) },
+    { "caramel",  "black", "#c58a53", G(NATURAL) | G(WARM) },
+    { "brown",    "black", "#80543f", G(NATURAL) | G(WARM) },
+    { "cream",    "black", "#e8c99b", G(NATURAL) | G(WARM) | G(PASTEL) },
+    { "slate",    "black", "#8696ab", G(NATURAL) | G(BLUES) },
 
-    { "yellow",   "black", "#ebd58c" },
-    { "coral",    "black", "#e87970" },
-    { "pink",     "black", "#eba8b8" },
-    { "wine",     "black", "#a64f68" },
-    { "lavender", "black", "#b9a5dd" },
-    { "indigo",   "black", "#6966a8" },
-    { "blue",     "black", "#557fc9" },
-    { "sky",      "black", "#9dcbe5" },
-    { "teal",     "black", "#55bdb5" },
-    { "green",    "black", "#55a77d" },
-    { "mint",     "black", "#a8d5bd" }
+    /* fantasy */
+    { "yellow",   "black", "#ebd58c", G(FANTASY) | G(WARM) | G(PASTEL) },
+    { "coral",    "black", "#e87970", G(FANTASY) | G(WARM) | G(PINKS) },
+    { "pink",     "black", "#eba8b8", G(FANTASY) | G(PINKS) | G(PASTEL) },
+    { "wine",     "black", "#a64f68", G(FANTASY) | G(PINKS) },
+    { "lavender", "black", "#b9a5dd", G(FANTASY) | G(PINKS) | G(PURPLES) },
+    { "indigo",   "black", "#6966a8", G(FANTASY) | G(BLUES) | G(PURPLES) },
+    { "blue",     "black", "#557fc9", G(FANTASY) | G(BLUES) },
+    { "sky",      "black", "#9dcbe5", G(FANTASY) | G(BLUES) | G(PASTEL) },
+    { "teal",     "black", "#55bdb5", G(FANTASY) | G(BLUES) | G(GREENS) },
+    { "green",    "black", "#55a77d", G(FANTASY) | G(GREENS) },
+    { "mint",     "black", "#a8d5bd", G(FANTASY) | G(GREENS) | G(PASTEL) }
 
 };
+
+static const char *const GroupNames[COAT_GROUP_COUNT] = {
+    [COAT_GROUP_NATURAL] = "natural",
+    [COAT_GROUP_FANTASY] = "fantasy",
+    [COAT_GROUP_MONO]    = "mono",
+    [COAT_GROUP_WARM]    = "warm",
+    [COAT_GROUP_PINKS]   = "pinks",
+    [COAT_GROUP_PURPLES] = "purples",
+    [COAT_GROUP_BLUES]   = "blues",
+    [COAT_GROUP_GREENS]  = "greens",
+    [COAT_GROUP_PASTEL]  = "pastel"
+};
+
+_Static_assert(COAT_GROUP_COUNT <= 32, "too many groups for a bit mask");
 
 _Static_assert(sizeof(Coats) / sizeof(Coats[0]) <= COAT_MAX,
                "the palette is larger than COAT_MAX");
@@ -47,6 +66,22 @@ CoatGet(int index)
     }
 
     return &Coats[index];
+}
+
+int
+CoatGroupCount(void)
+{
+    return COAT_GROUP_COUNT;
+}
+
+const char *
+CoatGroupName(int group)
+{
+    if (group < 0 || group >= COAT_GROUP_COUNT) {
+        return NULL;
+    }
+
+    return GroupNames[group];
 }
 
 /* Does the text [start, start + length) spell `name`, ignoring case? */
@@ -87,6 +122,13 @@ Lookup(const char *start, size_t length, int *index)
         }
     }
 
+    for (int g = 0; g < COAT_GROUP_COUNT; g++) {
+        if (TokenIs(start, length, GroupNames[g])) {
+            *index = COAT_GROUP_ENTRY(g);
+            return 1;
+        }
+    }
+
     return 0;
 }
 
@@ -101,22 +143,13 @@ SetError(char *error, size_t error_size, const char *message)
 static void
 UnknownCoat(char *error, size_t error_size, const char *start, size_t length)
 {
-    size_t used;
-
     if (error == NULL || error_size == 0) {
         return;
     }
 
-    snprintf(error, error_size, "unknown coat \"%.*s\" (available: ",
+    snprintf(error, error_size,
+             "unknown coat or group \"%.*s\" (see strayneko(6) for the list)",
              (int)length, start);
-
-    for (int i = 0; i < CoatCount(); i++) {
-        used = strlen(error);
-        snprintf(error + used, error_size - used, "%s, ", Coats[i].name);
-    }
-
-    used = strlen(error);
-    snprintf(error + used, error_size - used, "random)");
 }
 
 int
@@ -170,18 +203,58 @@ CoatsParse(const char *list, int *result, int max,
     return count;
 }
 
+/* Does the entry (COAT_RANDOM or a group) include this coat? */
+static int
+EntryHasCoat(int entry, int coat)
+{
+    if (!COAT_ENTRY_IS_GROUP(entry)) {
+        return 1;
+    }
+
+    return (Coats[coat].groups >> COAT_ENTRY_GROUP(entry)) & 1u;
+}
+
+/* The first coat of `shuffled` that the entry includes and that is not
+ *  taken yet. When all of them are taken, they become free again. */
+static int
+TakeFromShuffled(int entry, const int *shuffled, uint32_t *taken)
+{
+    int count = CoatCount();
+
+    for (int pass = 0; pass < 2; pass++) {
+        for (int i = 0; i < count; i++) {
+            uint32_t bit = (uint32_t)1 << shuffled[i];
+
+            if (EntryHasCoat(entry, shuffled[i]) && !(*taken & bit)) {
+                *taken |= bit;
+                return shuffled[i];
+            }
+        }
+
+        for (int i = 0; i < count; i++) {
+            if (EntryHasCoat(entry, shuffled[i])) {
+                *taken &= ~((uint32_t)1 << shuffled[i]);
+            }
+        }
+    }
+
+    return shuffled[0];
+}
+
 void
 CoatsAssign(const int *list, int list_count, int cats,
             const int *shuffled, int *result)
 {
-    int next_random = 0;
+    uint32_t taken = 0;
 
     for (int i = 0; i < cats; i++) {
         int entry = list[i % list_count];
 
-        if (entry == COAT_RANDOM) {
-            entry = shuffled[next_random % CoatCount()];
-            next_random++;
+        if (entry < 0) {
+            entry = TakeFromShuffled(entry, shuffled, &taken);
+        } else {
+            /* A fixed coat is not handed out again to a random cat. */
+            taken |= (uint32_t)1 << entry;
         }
 
         result[i] = entry;
