@@ -93,6 +93,7 @@ TestNumbers(void)
     assert(!Accepts("speed", "inf"));
     assert(!Accepts("speed", "nan"));
     assert(!Accepts("speed", "fast"));
+    assert(!Accepts("speed", "0"));
 
     /* monitor */
     assert(Accepts("monitor", "0"));

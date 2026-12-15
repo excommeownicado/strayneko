@@ -177,9 +177,9 @@ ConfigSetOption(ConfigData *config, const char *name, const char *value,
             return 1;
 
         case OPT_SPEED:
-            if (!ParseDoubleOption(value, 0.0, &real)) {
+            if (!ParseDoubleOption(value, 0.0, &real) || real <= 0.0) {
                 return Fail(error, error_size, name,
-                            "must be a number, 0 or more");
+                            "must be a number greater than 0");
             }
             config->speed = real;
             return 1;

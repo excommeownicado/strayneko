@@ -439,9 +439,10 @@ ChooseTarget(Pet *pet, const PetEnv *env)
             }
     }
 
-    if (!pet->zoomies && RngRange(env->rng, 100) < 5) {
+    if (!pet->zoomies && env->now >= pet->zoomies_ready_time &&
+        RngRange(env->rng, 100) < 5) {
         StartZoomies(pet, env);
-    }
+        }
 
     PET_LOG(env, "ChooseTarget: target=(%d,%d) going_to_bed=%d zoomies=%d pet=(%d,%d)\n",
             pet->target_x, pet->target_y, pet->going_to_bed,

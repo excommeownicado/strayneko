@@ -11,6 +11,14 @@ All notable changes to this project are documented here.
 * Added cat coats: by default every cat gets a random coat; choose them with `--coats` (or `coats` in the configuration file), for example `coats = white` for the classic look. Setting only `--fg`/`--bg` still gives all the cats the same colors.
 * Coats are sorted into groups (natural, mono, blues, …); a group can be used in `--coats` instead of a coat name.
 
+### Changed
+
+* The bed is now always drawn behind the cats.
+
+### Fixed
+
+* Fixed `--speed 0` being silently replaced by the default speed.
+
 ## [1.1.0]
 
 ### Added

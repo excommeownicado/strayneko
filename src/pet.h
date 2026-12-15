@@ -52,8 +52,7 @@ typedef struct {
     int y;
     int going_to_bed;   /* on its way to the bed, or resting there */
     int zoomies;        /* running around */
-    int knocking;       /* a visitor that has just sat down and may wake
-    sleeping neighbours */
+    int knocking;       /* a game is on: wakes sleeping neighbours */
 } PetPeer;
 
 /* Everything the cat needs to know about the outside world for one step. */

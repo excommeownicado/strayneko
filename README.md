@@ -146,10 +146,10 @@ count = 3
 coats = black, orange
 ```
 
-By default every cat gets a random coat (`white`, `black`, `gray`, `peach`, `orange`, `caramel`, `brown`,
-`cream`, `slate`, `yellow`, `coral`, `pink`, `wine`, `lavender`, `indigo`, `blue`, `sky`, `teal`, `green` or `mint`). `coats = white` makes all of them white, as in older versions.
+By default every cat gets a random coat (white, black, gray, peach, orange, caramel, brown,
+cream, slate, yellow, coral, pink, wine, lavender, indigo, blue, sky, teal, green or mint). `coats = white` makes all of them white, as in older versions.
 
-`coats` also accepts groups: `natural`, `fantasy`, `mono`, `warm`, `pinks`, `purples`, `blues`, `greens`, `pastel`. A group stands for a random coat of that group, for example `coats = natural` or `coats = black, blues`.
+`coats` also accepts groups: natural, fantasy, mono, warm, pinks, purples, blues, greens, pastel. A group stands for a random coat of that group, for example `coats = natural` or `coats = black, blues`.
 
 Names are the command-line options without the leading dashes. Switches take
 `true` or `false`. Command-line options override the file; use `--no-bed` to
