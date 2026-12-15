@@ -146,8 +146,7 @@ count = 3
 coats = black, orange
 ```
 
-By default every cat gets a random coat (white, black, gray, peach, orange, caramel, brown,
-cream, slate, yellow, coral, pink, wine, lavender, indigo, blue, sky, teal, green or mint). `coats = white` makes all of them white, as in older versions.
+By default a single cat is white, the classic look; with several cats every cat gets a random coat (white, black, gray, peach, orange, caramel, brown, cream, slate, yellow, coral, pink, wine, lavender, indigo, blue, sky, teal, green or mint). `coats = white` makes all of them white, as in older versions. `coats = random` gives a random coat even to a single cat.
 
 `coats` also accepts groups: natural, fantasy, mono, warm, pinks, purples, blues, greens, pastel. A group stands for a random coat of that group, for example `coats = natural` or `coats = black, blues`.
 

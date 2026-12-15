@@ -282,6 +282,7 @@ SetupCatColors(void)
     int list_count;
     char error[256];
     Rng rng;
+    const char *coats = Config.coats;
 
     if (theDepth == 1 || (Config.coats[0] == '\0' && Config.custom_colors)) {
         for (int i = 0; i < Config.count; i++) {
@@ -291,7 +292,13 @@ SetupCatColors(void)
         return;
     }
 
-    list_count = CoatsParse(Config.coats, list, COATS_ITEMS_MAX,
+    /* A single cat with no coat chosen keeps the classic white look;
+     * several cats get random coats so that they differ. */
+    if (coats[0] == '\0' && Config.count == 1) {
+        coats = "white";
+    }
+
+    list_count = CoatsParse(coats, list, COATS_ITEMS_MAX,
                             error, sizeof(error));
     if (list_count < 0) {
         fprintf(stderr, "%s: coats: %s\n", ProgramName, error);

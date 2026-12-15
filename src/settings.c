@@ -41,7 +41,8 @@ static const OptionDef Options[] = {
     { "count", OPT_COUNT, 1,
       "Number of cats, 1 to 8", "1" },
     { "coats", OPT_COATS, 1,
-      "Coats of the cats, in order (the list repeats if there are more cats)",
+      "Coats of the cats, in order (the list repeats if there are more cats); "
+      "by default one cat is white and several cats get random coats",
       "random" },
     { "speed", OPT_SPEED, 1,
       "Maximum distance moved per tick at scale 1, in pixels", "13" },
