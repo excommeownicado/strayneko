@@ -5,7 +5,7 @@
 MonitorRect
 GetMonitorRect(const Layout *layout, int monitor)
 {
-    MonitorRect empty = {0};
+    MonitorRect empty = { 0 };
 
     if (monitor < 0 || monitor >= layout->count) {
         return empty;
@@ -20,9 +20,9 @@ ConfinedMonitor(const Layout *layout)
     if (layout->restrict_monitor >= 0 &&
         layout->restrict_monitor < layout->count) {
         return layout->restrict_monitor;
-        }
+    }
 
-        return layout->count == 1 ? 0 : -1;
+    return layout->count == 1 ? 0 : -1;
 }
 
 static int
@@ -32,9 +32,9 @@ RectInsideMonitor(MonitorRect monitor, int x, int y, int w, int h)
     int64_t bottom = (int64_t)y + h;
 
     return x >= monitor.x &&
-    y >= monitor.y &&
-    right <= (int64_t)monitor.x + monitor.width &&
-    bottom <= (int64_t)monitor.y + monitor.height;
+           y >= monitor.y &&
+           right <= (int64_t)monitor.x + monitor.width &&
+           bottom <= (int64_t)monitor.y + monitor.height;
 }
 
 int
@@ -71,7 +71,7 @@ FindMonitorFor(const Layout *layout, int x, int y)
             (int64_t)x < (int64_t)rect.x + rect.width &&
             (int64_t)y < (int64_t)rect.y + rect.height) {
             return i;
-            }
+        }
     }
 
     return -1;
@@ -81,7 +81,7 @@ MonitorBounds
 GetMonitorBounds(const Layout *layout, int monitor,
                  int sprite_width, int sprite_height)
 {
-    MonitorBounds bounds = {0};
+    MonitorBounds bounds = { 0 };
     MonitorRect rect;
     int64_t max_x;
     int64_t max_y;

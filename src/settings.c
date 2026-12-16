@@ -27,8 +27,8 @@ typedef struct {
     const char *name;
     Option option;
     int takes_value;
-    const char *description;   /* NULL for alternative names */
-    const char *example;       /* value shown in the template */
+    const char *description; /* NULL for alternative names */
+    const char *example;     /* value shown in the template */
 } OptionDef;
 
 /* Every option name that can appear on the command line or in the file,
@@ -132,11 +132,11 @@ SetCoats(char *destination, const char *value, const char *name,
     }
 
     if (CoatsParse(value, items, COATS_ITEMS_MAX,
-        message, sizeof(message)) < 0) {
+                   message, sizeof(message)) < 0) {
         return Fail(error, error_size, name, message);
-        }
+    }
 
-        memcpy(destination, value, length + 1);
+    memcpy(destination, value, length + 1);
 
     return 1;
 }
@@ -357,13 +357,14 @@ WriteCoatList(FILE *stream)
 
     for (int i = 0; i < CoatGroupCount(); i++) {
         if (fprintf(stream, "%s%s", CoatGroupName(i),
-            i + 1 < CoatGroupCount() ? ", " : "\n") < 0) {
+                    i + 1 < CoatGroupCount() ? ", " : "\n") < 0) {
             return 0;
-            }
+        }
     }
-    
+
     if (fputs("# Join names with \"+\" to give a cat a random coat from a pool: "
-              "natural+pinks, or black+blues\n", stream) == EOF) {
+              "natural+pinks, or black+blues\n",
+              stream) == EOF) {
         return 0;
     }
 
@@ -374,32 +375,32 @@ int
 ConfigWriteTemplate(FILE *stream)
 {
     if (fputs("# strayneko configuration\n"
-        "#\n"
-        "# Remove the leading \"# \" from a setting to enable it.\n"
-        "# Comments must be on their own lines, not after a value.\n",
-        stream) == EOF) {
+              "#\n"
+              "# Remove the leading \"# \" from a setting to enable it.\n"
+              "# Comments must be on their own lines, not after a value.\n",
+              stream) == EOF) {
         return 0;
+    }
+
+    for (size_t i = 0; i < sizeof(Options) / sizeof(Options[0]); i++) {
+        const OptionDef *def = &Options[i];
+
+        if (def->description == NULL) {
+            continue;
         }
 
-        for (size_t i = 0; i < sizeof(Options) / sizeof(Options[0]); i++) {
-            const OptionDef *def = &Options[i];
-
-            if (def->description == NULL) {
-                continue;
-            }
-
-            if (fprintf(stream, "\n# %s\n", def->description) < 0) {
-                return 0;
-            }
-
-            if (def->option == OPT_COATS && !WriteCoatList(stream)) {
-                return 0;
-            }
-
-            if (fprintf(stream, "# %s = %s\n", def->name, def->example) < 0) {
-                return 0;
-            }
+        if (fprintf(stream, "\n# %s\n", def->description) < 0) {
+            return 0;
         }
 
-        return 1;
+        if (def->option == OPT_COATS && !WriteCoatList(stream)) {
+            return 0;
+        }
+
+        if (fprintf(stream, "# %s = %s\n", def->name, def->example) < 0) {
+            return 0;
+        }
+    }
+
+    return 1;
 }

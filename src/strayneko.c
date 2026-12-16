@@ -75,9 +75,8 @@ NowUs(void)
 }
 
 /* Waits until deadline_us, handling X events as they arrive so that
- *  dragging the bed is not limited to the animation frame rate.
- *  Returns False if the program should quit. */
-static Bool
+ * dragging the bed is not limited to the animation frame rate. */
+static void
 WaitForNextTick(long long deadline_us)
 {
     struct pollfd pfd;
@@ -90,17 +89,15 @@ WaitForNextTick(long long deadline_us)
         long long remaining_us;
         int timeout_ms;
 
-        if (!ProcessEvent()) {
-            return False;
-        }
+        ProcessEvent();
 
         if (TerminationRequested) {
-            return True;
+            return;
         }
 
         remaining_us = deadline_us - NowUs();
         if (remaining_us <= 0) {
-            return True;
+            return;
         }
 
         timeout_ms = (int)((remaining_us + 999) / 1000);
@@ -117,7 +114,7 @@ WaitForNextTick(long long deadline_us)
 static PetEnv
 MakePetEnv(Rng *rng)
 {
-    PetEnv env = {0};
+    PetEnv env = { 0 };
 
     env.layout = &ScreenLayout;
     env.screen_width = (int)WindowWidth;
@@ -137,11 +134,11 @@ MakePetEnv(Rng *rng)
     env.now = (time_t)(NowUs() / 1000000);
     env.rng = rng;
 
-    #ifdef ENABLE_DEBUG
+#ifdef ENABLE_DEBUG
     if (DebugMode) {
         env.log_fn = DebugLog;
     }
-    #endif
+#endif
 
     return env;
 }
@@ -155,7 +152,7 @@ ProcessNeko(void)
     long long next_tick_us;
 
     RngSeed(&rng, (unsigned long long)time(NULL) ^
-    ((unsigned long long)getpid() << 32));
+                      ((unsigned long long)getpid() << 32));
 
     env = MakePetEnv(&rng);
     for (int i = 0; i < Config.count; i++) {
@@ -203,8 +200,6 @@ ProcessNeko(void)
             next_tick_us = now_us;
         }
 
-        if (!WaitForNextTick(next_tick_us)) {
-            break;
-        }
+        WaitForNextTick(next_tick_us);
     }
 }

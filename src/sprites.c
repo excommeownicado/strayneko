@@ -11,6 +11,7 @@
 /* One line per sprite: its id and the base name of its .xbm files.
  *  The table and the size checks below are both generated from this list,
  *  so a sprite can never be in one and forgotten in the other. */
+/* clang-format off */
 #define SPRITE_LIST(X) \
 X(SPRITE_MATI2,      mati2)   \
 X(SPRITE_JARE2,      jare2)   \
@@ -44,19 +45,20 @@ X(SPRITE_LEFTTOGI1,  ltogi1)  \
 X(SPRITE_LEFTTOGI2,  ltogi2)  \
 X(SPRITE_RIGHTTOGI1, rtogi1)  \
 X(SPRITE_RIGHTTOGI2, rtogi2)
+/* clang-format on */
 
 /* The compiler refuses to build if any bitmap has the wrong size. */
-#define CHECK_SIZE(id, name) \
-_Static_assert(sizeof(name##_bits) == BITMAP_BYTES && \
-sizeof(name##_mask_bits) == BITMAP_BYTES, \
-#name ": wrong bitmap size");
+#define CHECK_SIZE(id, name)                                     \
+    _Static_assert(sizeof(name##_bits) == BITMAP_BYTES &&        \
+                       sizeof(name##_mask_bits) == BITMAP_BYTES, \
+                   #name ": wrong bitmap size");
 
 #define TABLE_ENTRY(id, name) [id] = { name##_bits, name##_mask_bits },
 
 SPRITE_LIST(CHECK_SIZE)
 
 _Static_assert(sizeof(bed_bits) == BITMAP_BYTES &&
-sizeof(bed_mask_bits) == BITMAP_BYTES,
+                   sizeof(bed_mask_bits) == BITMAP_BYTES,
                "bed: wrong bitmap size");
 
 static const SpriteData SpriteDataTable[SPRITE_COUNT] = {
@@ -66,6 +68,7 @@ static const SpriteData SpriteDataTable[SPRITE_COUNT] = {
 static const SpriteData BedData = { bed_bits, bed_mask_bits };
 
 /* Two frames per cat state, indexed by the state number. */
+/* clang-format off */
 static const SpriteID AnimationPattern[][2] = {
     { SPRITE_MATI2,       SPRITE_MATI2 },
     { SPRITE_JARE2,       SPRITE_MATI2 },
@@ -86,10 +89,11 @@ static const SpriteID AnimationPattern[][2] = {
     { SPRITE_LEFTTOGI1,   SPRITE_LEFTTOGI2 },
     { SPRITE_RIGHTTOGI1,  SPRITE_RIGHTTOGI2 }
 };
+/* clang-format on */
 
 _Static_assert(
     sizeof(AnimationPattern) / sizeof(AnimationPattern[0]) == NEKO_STATE_COUNT,
-               "AnimationPattern must have exactly one row per neko state");
+    "AnimationPattern must have exactly one row per neko state");
 
 const SpriteData *
 SpriteGetData(SpriteID id)

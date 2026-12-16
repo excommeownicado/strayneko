@@ -9,6 +9,7 @@
 
 /* The palette. The first coat is the classic look.
  * Columns: name, outline color, body color. */
+/* clang-format off */
 static const Coat Coats[] = {
     { "white",    "black", "white",   G(NATURAL) | G(MONO) },
     { "black",    "black", "#292b35", G(NATURAL) | G(MONO) },
@@ -34,17 +35,18 @@ static const Coat Coats[] = {
     { "mint",     "black", "#a8d5bd", G(FANTASY) | G(GREENS) | G(PASTEL) }
 
 };
+/* clang-format on */
 
 static const char *const GroupNames[COAT_GROUP_COUNT] = {
     [COAT_GROUP_NATURAL] = "natural",
     [COAT_GROUP_FANTASY] = "fantasy",
-    [COAT_GROUP_MONO]    = "mono",
-    [COAT_GROUP_WARM]    = "warm",
-    [COAT_GROUP_PINKS]   = "pinks",
+    [COAT_GROUP_MONO] = "mono",
+    [COAT_GROUP_WARM] = "warm",
+    [COAT_GROUP_PINKS] = "pinks",
     [COAT_GROUP_PURPLES] = "purples",
-    [COAT_GROUP_BLUES]   = "blues",
-    [COAT_GROUP_GREENS]  = "greens",
-    [COAT_GROUP_PASTEL]  = "pastel"
+    [COAT_GROUP_BLUES] = "blues",
+    [COAT_GROUP_GREENS] = "greens",
+    [COAT_GROUP_PASTEL] = "pastel"
 };
 
 _Static_assert(COAT_GROUP_COUNT <= 32, "too many groups for a bit mask");

@@ -29,6 +29,8 @@ Originally created for personal use, but shared in case someone else finds it us
 * Configurable idle time between walks
 * Multi-monitor support
 * Optional monitor restriction
+* Configuration file
+* Autostart at login (XDG)
 
 ## Installation
 
@@ -67,7 +69,9 @@ cmake --build build
 <details>
   
 <summary>For developers</summary>
-  
+
+Code style: after editing, run `clang-format -i src/*.c src/*.h tests/*.c`.
+
 To enable developer-only options and debug logging, build with:
 
 ```bash

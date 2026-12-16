@@ -34,9 +34,9 @@ typedef enum {
 
 typedef struct {
     const char *name;
-    const char *foreground;     /* outline color */
-    const char *background;     /* body color */
-    unsigned groups;            /* bit mask: 1u << CoatGroup */
+    const char *foreground; /* outline color */
+    const char *background; /* body color */
+    unsigned groups;        /* bit mask: 1u << CoatGroup */
 } Coat;
 
 int CoatCount(void);
@@ -61,8 +61,7 @@ int CoatsParse(
     CoatSet *result,
     int max,
     char *error,
-    size_t error_size
-);
+    size_t error_size);
 
 /* Chooses a coat for each of `cats` cats. Cat i takes entry
  i % list_count of the list. An entry of one coat is that coat. Any other
@@ -75,7 +74,6 @@ void CoatsAssign(
     int list_count,
     int cats,
     const int *shuffled,
-    int *result
-);
+    int *result);
 
 #endif /* STRAYNEKO_COATS_H */

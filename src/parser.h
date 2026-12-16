@@ -4,19 +4,16 @@
 int ParseLongOption(
     const char *value,
     long minimum,
-    long *result
-);
+    long *result);
 
 int ParseDoubleOption(
     const char *value,
     double minimum,
-    double *result
-);
+    double *result);
 
 /* Accepts true/false, yes/no, on/off and 1/0 (lowercase). */
 int ParseBoolOption(
     const char *value,
-    int *result
-);
+    int *result);
 
 #endif /* STRAYNEKO_PARSER_H */

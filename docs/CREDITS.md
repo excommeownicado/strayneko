@@ -4,7 +4,6 @@ Original project and contributors (preserved):
 - Original "xneko" written by Masayuki Koba.
 - Modified to "oneko" by Tatsuya Kato.
 - Further modifications by John Lerchey, Eric Anderson, Toshihiro Kanda, and Kiichiroh Mukose.
-- BSD Daemon copyright 1988 by Marshall Kirk McKusick.
 
 Maintainers and contacts:
 - Original maintainer: Kiichiroh Mukose <mukose@hbar.mp.es.osaka-u.ac.jp>

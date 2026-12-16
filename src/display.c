@@ -37,17 +37,15 @@ CreateBedWindow(void)
         theDisplay,
         theRoot,
         (const char *)picture,
-         SPRITE_WIDTH,
-         SPRITE_HEIGHT
-    );
+        SPRITE_WIDTH,
+        SPRITE_HEIGHT);
 
     Bed.mask = XCreateBitmapFromData(
         theDisplay,
         theRoot,
         (const char *)mask,
-         SPRITE_WIDTH,
-         SPRITE_HEIGHT
-    );
+        SPRITE_WIDTH,
+        SPRITE_HEIGHT);
 
     free(picture);
     free(mask);
@@ -61,23 +59,23 @@ CreateBedWindow(void)
         fprintf(stderr, "%s: failed to create bed resources\n",
                 ProgramName);
         exit(1);
-        }
+    }
 
-        #ifdef SHAPE
-        if (!Config.no_shape) {
-            XShapeCombineMask(theDisplay, BedWindow, ShapeBounding, 0, 0,
-                              Bed.mask, ShapeSet);
-        }
-        #endif
+#ifdef SHAPE
+    if (!Config.no_shape) {
+        XShapeCombineMask(theDisplay, BedWindow, ShapeBounding, 0, 0,
+                          Bed.mask, ShapeSet);
+    }
+#endif
 
-        XSetForeground(theDisplay, Bed.gc, theForegroundColor.pixel);
-        XSetBackground(theDisplay, Bed.gc, theBackgroundColor.pixel);
-        XSetStipple(theDisplay, Bed.gc, Bed.pixmap);
-        XSetFillStyle(theDisplay, Bed.gc, FillOpaqueStippled);
-        XSelectInput(theDisplay, BedWindow,
-                     ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask);
-        XMapWindow(theDisplay, BedWindow);
-        XFillRectangle(theDisplay, BedWindow, Bed.gc, 0, 0, SPRITE_WIDTH, SPRITE_HEIGHT);
+    XSetForeground(theDisplay, Bed.gc, theForegroundColor.pixel);
+    XSetBackground(theDisplay, Bed.gc, theBackgroundColor.pixel);
+    XSetStipple(theDisplay, Bed.gc, Bed.pixmap);
+    XSetFillStyle(theDisplay, Bed.gc, FillOpaqueStippled);
+    XSelectInput(theDisplay, BedWindow,
+                 ExposureMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask);
+    XMapWindow(theDisplay, BedWindow);
+    XFillRectangle(theDisplay, BedWindow, Bed.gc, 0, 0, SPRITE_WIDTH, SPRITE_HEIGHT);
 }
 
 /* Every cat has its own set of pictures, drawn in its own colors. */
@@ -107,8 +105,7 @@ InitBitmapAndGCs(void)
                 SPRITE_HEIGHT,
                 Cats[c].foreground.pixel,
                 Cats[c].background.pixel,
-                theDepth
-            );
+                theDepth);
 
             theGCValues.foreground = Cats[c].foreground.pixel;
             theGCValues.background = Cats[c].background.pixel;
@@ -119,21 +116,19 @@ InitBitmapAndGCs(void)
                 theRoot,
                 (char *)mask,
                 SPRITE_WIDTH,
-                SPRITE_HEIGHT
-            );
+                SPRITE_HEIGHT);
 
             sprite->gc = XCreateGC(
                 theDisplay,
                 theRoot,
                 GCFunction |
-                GCForeground |
-                GCBackground |
-                GCTile |
-                GCTileStipXOrigin |
-                GCTileStipYOrigin |
-                GCFillStyle,
-                &theGCValues
-            );
+                    GCForeground |
+                    GCBackground |
+                    GCTile |
+                    GCTileStipXOrigin |
+                    GCTileStipYOrigin |
+                    GCFillStyle,
+                &theGCValues);
 
             if (sprite->pixmap == None ||
                 sprite->mask == None ||
@@ -141,7 +136,7 @@ InitBitmapAndGCs(void)
                 fprintf(stderr, "%s: failed to create sprite %d\n",
                         ProgramName, i);
                 exit(1);
-                }
+            }
         }
 
         free(picture);
@@ -219,31 +214,31 @@ DrawNeko(Cat *cat, int state, int x, int y, int tick)
         (sprite_id != cat->last_sprite)) {
         XWindowChanges theChanges;
 
-    theChanges.x = x;
-    theChanges.y = y;
-    XConfigureWindow(theDisplay, cat->window, CWX | CWY, &theChanges);
-    #ifdef SHAPE
-    if (Config.no_shape == False) {
-        XShapeCombineMask(theDisplay, cat->window, ShapeBounding,
-                          0, 0, sprite->mask, ShapeSet);
-    }
-    #endif
-    if (!cat->mapped) {
-        XMapWindow(theDisplay, cat->window);
-        cat->mapped = True;
-    }
-    XFillRectangle(theDisplay, cat->window, sprite->gc,
-                   0, 0, SPRITE_WIDTH, SPRITE_HEIGHT);
+        theChanges.x = x;
+        theChanges.y = y;
+        XConfigureWindow(theDisplay, cat->window, CWX | CWY, &theChanges);
+#ifdef SHAPE
+        if (Config.no_shape == False) {
+            XShapeCombineMask(theDisplay, cat->window, ShapeBounding,
+                              0, 0, sprite->mask, ShapeSet);
         }
+#endif
+        if (!cat->mapped) {
+            XMapWindow(theDisplay, cat->window);
+            cat->mapped = True;
+        }
+        XFillRectangle(theDisplay, cat->window, sprite->gc,
+                       0, 0, SPRITE_WIDTH, SPRITE_HEIGHT);
+    }
 
-        cat->last_x = x;
-        cat->last_y = y;
-        cat->last_gc = sprite->gc;
-        cat->last_sprite = sprite_id;
+    cat->last_x = x;
+    cat->last_y = y;
+    cat->last_gc = sprite->gc;
+    cat->last_sprite = sprite_id;
 }
 
 void
-InitScreen(char *DisplayName)
+InitScreen(void)
 {
     XSetWindowAttributes theWindowAttributes;
     unsigned long theWindowMask;
@@ -253,12 +248,11 @@ InitScreen(char *DisplayName)
     unsigned int BorderWidth;
     int event_base, error_base;
 
-    if ((theDisplay = XOpenDisplay(DisplayName)) == NULL) {
-        const char *name = (DisplayName != NULL && DisplayName[0] != '\0')
-        ? DisplayName : getenv("DISPLAY");
+    if ((theDisplay = XOpenDisplay(NULL)) == NULL) {
+        const char *name = getenv("DISPLAY");
 
         fprintf(stderr, "%s: Can't open display %s.\n", ProgramName,
-                name != NULL ? name : "(DISPLAY is not set)");
+                (name != NULL && name[0] != '\0') ? name : "(DISPLAY is not set)");
         exit(1);
     }
 
@@ -271,112 +265,106 @@ InitScreen(char *DisplayName)
         fprintf(stderr, "%s: monitor %d is unavailable.\n",
                 ProgramName, Config.restrict_monitor);
         exit(1);
-        }
+    }
 
-        ScreenLayout.restrict_monitor = Config.restrict_monitor;
+    ScreenLayout.restrict_monitor = Config.restrict_monitor;
 
     if (Synchronous == True) {
         fprintf(stderr, "Synchronizing.\n");
         XSynchronize(theDisplay, True);
     }
 
-    #ifdef SHAPE
+#ifdef SHAPE
     if (!Config.no_shape && XShapeQueryExtension(theDisplay,
-        &event_base, &error_base) == False) {
+                                                 &event_base, &error_base) == False) {
         fprintf(stderr, "Display does not support shape extension.\n");
-    Config.no_shape = True;
+        Config.no_shape = True;
+    }
+#endif
+
+    theScreen = DefaultScreen(theDisplay);
+    theDepth = DefaultDepth(theDisplay, theScreen);
+
+    theRoot = RootWindow(theDisplay, theScreen);
+
+    XGetGeometry(theDisplay, theRoot, &theTempRoot,
+                 &WindowPointX, &WindowPointY,
+                 &WindowWidth, &WindowHeight,
+                 &BorderWidth, &theDepth);
+
+    /* Without XRandR monitor info, treat the whole screen as one monitor. */
+    if (ScreenLayout.count == 0) {
+        ScreenLayout.monitors[0].x = 0;
+        ScreenLayout.monitors[0].y = 0;
+        ScreenLayout.monitors[0].width = (int)WindowWidth;
+        ScreenLayout.monitors[0].height = (int)WindowHeight;
+        ScreenLayout.count = 1;
+    }
+
+    if (Bed.enabled) {
+        if (!LoadBedPosition() ||
+            !RectOnMonitor(&ScreenLayout, Bed.x, Bed.y,
+                           SPRITE_WIDTH, SPRITE_HEIGHT)) {
+            PlaceBedOnMonitor();
         }
-        #endif
+    }
 
-        theScreen = DefaultScreen(theDisplay);
-        theDepth = DefaultDepth(theDisplay, theScreen);
+    SetupColors();
+    SetupCatColors();
 
-        theRoot = RootWindow(theDisplay, theScreen);
+    theWindowAttributes.override_redirect = True;
 
-        XGetGeometry(theDisplay, theRoot, &theTempRoot,
-                     &WindowPointX, &WindowPointY,
-                     &WindowWidth, &WindowHeight,
-                     &BorderWidth, &theDepth);
+    theWindowMask = CWBackPixel | CWOverrideRedirect;
 
-        /* Without XRandR monitor info, treat the whole screen as one monitor. */
-        if (ScreenLayout.count == 0) {
-            ScreenLayout.monitors[0].x = 0;
-            ScreenLayout.monitors[0].y = 0;
-            ScreenLayout.monitors[0].width = (int)WindowWidth;
-            ScreenLayout.monitors[0].height = (int)WindowHeight;
-            ScreenLayout.count = 1;
-        }
+    for (int i = 0; i < Config.count; i++) {
+        Cat *cat = &Cats[i];
 
-        if (Bed.enabled) {
-            if (!LoadBedPosition() ||
-                !RectOnMonitor(&ScreenLayout, Bed.x, Bed.y,
-                               SPRITE_WIDTH, SPRITE_HEIGHT)) {
-                PlaceBedOnMonitor();
-                               }
-        }
+        theWindowAttributes.background_pixel = cat->background.pixel;
 
-        SetupColors();
-        SetupCatColors();
+        cat->window = XCreateWindow(theDisplay, theRoot, 0, 0,
+                                    SPRITE_WIDTH, SPRITE_HEIGHT,
+                                    0, theDepth, InputOutput, CopyFromParent,
+                                    theWindowMask, &theWindowAttributes);
 
-        theWindowAttributes.override_redirect = True;
-
-        theWindowMask = CWBackPixel | CWOverrideRedirect;
-
-        for (int i = 0; i < Config.count; i++) {
-            Cat *cat = &Cats[i];
-
-            theWindowAttributes.background_pixel = cat->background.pixel;
-
-            cat->window = XCreateWindow(theDisplay, theRoot, 0, 0,
-                                        SPRITE_WIDTH, SPRITE_HEIGHT,
-                                        0, theDepth, InputOutput, CopyFromParent,
-                                        theWindowMask, &theWindowAttributes);
-
-            if (cat->window == None) {
-                fprintf(stderr, "%s: failed to create neko window\n",
-                        ProgramName);
-                exit(1);
-            }
-
-            cat->mapped = False;
-            cat->last_x = 0;
-            cat->last_y = 0;
-            cat->last_gc = NULL;
-            cat->last_sprite = SPRITE_COUNT;
-
-            #ifdef SHAPE
-            if (!Config.no_shape) {
-                /* Empty input region: mouse clicks pass through the cat. */
-                XShapeCombineRectangles(theDisplay, cat->window, ShapeInput,
-                                        0, 0, NULL, 0, ShapeSet, Unsorted);
-            }
-            #endif
-
-            XSelectInput(theDisplay, cat->window,
-                         ExposureMask | VisibilityChangeMask | KeyPressMask);
+        if (cat->window == None) {
+            fprintf(stderr, "%s: failed to create neko window\n",
+                    ProgramName);
+            exit(1);
         }
 
-        InitBitmapAndGCs();
+        cat->mapped = False;
+        cat->last_x = 0;
+        cat->last_y = 0;
+        cat->last_gc = NULL;
+        cat->last_sprite = SPRITE_COUNT;
 
-        if (Bed.enabled) {
-            CreateBedWindow();
+#ifdef SHAPE
+        if (!Config.no_shape) {
+            /* Empty input region: mouse clicks pass through the cat. */
+            XShapeCombineRectangles(theDisplay, cat->window, ShapeInput,
+                                    0, 0, NULL, 0, ShapeSet, Unsorted);
         }
+#endif
 
-        /* The bed was created last, so put it below the cats right away. */
-        RestackWindows();
+        XSelectInput(theDisplay, cat->window,
+                     ExposureMask | VisibilityChangeMask);
+    }
 
-        XFlush(theDisplay);
+    InitBitmapAndGCs();
+
+    if (Bed.enabled) {
+        CreateBedWindow();
+    }
+
+    /* The bed was created last, so put it below the cats right away. */
+    RestackWindows();
+
+    XFlush(theDisplay);
 }
 
 void
 Cleanup(void)
 {
-    XSetWindowAttributes theWindowAttributes;
-
-    theWindowAttributes.cursor = None;
-    XChangeWindowAttributes(theDisplay, theRoot, CWCursor,
-                            &theWindowAttributes);
-
     for (int c = 0; c < Config.count; c++) {
         for (int i = 0; i < SPRITE_COUNT; i++) {
             Sprite *sprite = &Cats[c].sprites[i];
@@ -419,43 +407,10 @@ CleanupHandler(int signum)
     TerminationRequested = 1;
 }
 
-Bool
-ProcessKeyPress(XKeyEvent *theKeyEvent)
-{
-    int Length;
-    int theKeyBufferMaxLen = AVAIL_KEYBUF;
-    char theKeyBuffer[AVAIL_KEYBUF + 1];
-    KeySym theKeySym;
-    XComposeStatus theComposeStatus;
-    Bool ReturnState;
-
-    ReturnState = True;
-
-    Length = XLookupString(theKeyEvent,
-                           theKeyBuffer, theKeyBufferMaxLen,
-                           &theKeySym, &theComposeStatus);
-
-    if (Length > 0) {
-        switch (theKeyBuffer[0]) {
-            case 'q':
-            case 'Q':
-                if (theKeyEvent->state & Mod1Mask) {
-                    ReturnState = False;
-                }
-                break;
-            default:
-                break;
-        }
-    }
-
-    return ReturnState;
-}
-
-Bool
+void
 ProcessEvent(void)
 {
     XEvent theEvent;
-    Bool ContinueState = True;
 
     while (XPending(theDisplay)) {
         XNextEvent(theDisplay, &theEvent);
@@ -474,12 +429,6 @@ ProcessEvent(void)
                     }
                 }
                 break;
-            case KeyPress:
-                ContinueState = ProcessKeyPress(&theEvent.xkey);
-                if (!ContinueState) {
-                    return ContinueState;
-                }
-                break;
             case VisibilityNotify:
                 /* Something covers a cat: raise the cats the next time it is
                  *              allowed, always in the same order. */
@@ -491,26 +440,26 @@ ProcessEvent(void)
                 if (Bed.enabled && theEvent.xbutton.window == BedWindow &&
                     theEvent.xbutton.button == Button1) {
                     if (XGrabPointer(theDisplay, BedWindow, False,
-                        ButtonReleaseMask | PointerMotionMask,
-                        GrabModeAsync, GrabModeAsync, None, None,
-                        theEvent.xbutton.time) == GrabSuccess) {
+                                     ButtonReleaseMask | PointerMotionMask,
+                                     GrabModeAsync, GrabModeAsync, None, None,
+                                     theEvent.xbutton.time) == GrabSuccess) {
                         Bed.dragging = 1;
-                    Bed.drag_offset_x = theEvent.xbutton.x;
-                Bed.drag_offset_y = theEvent.xbutton.y;
-                        }
+                        Bed.drag_offset_x = theEvent.xbutton.x;
+                        Bed.drag_offset_y = theEvent.xbutton.y;
                     }
-                    break;
+                }
+                break;
             case MotionNotify:
                 if (Bed.enabled && Bed.dragging) {
                     int NewX = theEvent.xmotion.x_root - Bed.drag_offset_x;
                     int NewY = theEvent.xmotion.y_root - Bed.drag_offset_y;
 
                     if (RectOnMonitor(&ScreenLayout, NewX, NewY,
-                        SPRITE_WIDTH, SPRITE_HEIGHT)) {
+                                      SPRITE_WIDTH, SPRITE_HEIGHT)) {
                         Bed.x = NewX;
-                    Bed.y = NewY;
-                    XMoveWindow(theDisplay, BedWindow, Bed.x, Bed.y);
-                        }
+                        Bed.y = NewY;
+                        XMoveWindow(theDisplay, BedWindow, Bed.x, Bed.y);
+                    }
                 }
                 break;
             case ButtonRelease:
@@ -524,8 +473,6 @@ ProcessEvent(void)
                 break;
         }
     }
-
-    return ContinueState;
 }
 
 void

@@ -41,10 +41,10 @@ static char *message[] = {
     "--disable-autostart\t: stop starting strayneko at login, then exit",
     "--write-config\t\t: create the configuration file template, then exit",
     "--version\t\t: print version and exit",
-    #ifdef ENABLE_DEBUG
+#ifdef ENABLE_DEBUG
     "--debug\t\t: enable debug log output to stderr",
     "--force-target <x,y>\t: force neko to go to the specified coordinates",
-    #endif
+#endif
     "",
     "Options can also be set in ~/.config/strayneko/config (see strayneko(6)).",
     NULL
@@ -72,11 +72,9 @@ UnknownOption(const char *arg)
 }
 
 void
-GetArguments(int argc, char *argv[], char *theDisplayName)
+GetArguments(int argc, char *argv[])
 {
     char error[256];
-
-    theDisplayName[0] = '\0';
 
     /* These must work even if the config file is broken. */
     for (int i = 0; i < argc; i++) {
@@ -110,7 +108,7 @@ GetArguments(int argc, char *argv[], char *theDisplayName)
         const char *value = "true";
         int takes_value;
 
-        #ifdef ENABLE_DEBUG
+#ifdef ENABLE_DEBUG
         if (strcmp(arg, "--debug") == 0) {
             DebugMode = 1;
             continue;
@@ -133,7 +131,7 @@ GetArguments(int argc, char *argv[], char *theDisplayName)
             ForceTargetY = fy;
             continue;
         }
-        #endif
+#endif
 
         if (strncmp(arg, "--", 2) != 0) {
             UnknownOption(arg);
@@ -144,27 +142,27 @@ GetArguments(int argc, char *argv[], char *theDisplayName)
         if (strncmp(name, "no-", 3) == 0 &&
             ConfigOptionTakesValue(name + 3) == 0) {
             name += 3;
-        value = "false";
-            }
+            value = "false";
+        }
 
-            takes_value = ConfigOptionTakesValue(name);
-            if (takes_value < 0) {
-                UnknownOption(arg);
-            }
+        takes_value = ConfigOptionTakesValue(name);
+        if (takes_value < 0) {
+            UnknownOption(arg);
+        }
 
-            if (takes_value) {
-                if (++i >= argc) {
-                    fprintf(stderr, "%s: %s option requires a value.\n",
-                            ProgramName, arg);
-                    exit(1);
-                }
-                value = argv[i];
-            }
-
-            if (!ConfigSetOption(&Config, name, value, error, sizeof(error))) {
-                fprintf(stderr, "%s: %s\n", ProgramName, error);
+        if (takes_value) {
+            if (++i >= argc) {
+                fprintf(stderr, "%s: %s option requires a value.\n",
+                        ProgramName, arg);
                 exit(1);
             }
+            value = argv[i];
+        }
+
+        if (!ConfigSetOption(&Config, name, value, error, sizeof(error))) {
+            fprintf(stderr, "%s: %s\n", ProgramName, error);
+            exit(1);
+        }
     }
 
     if (Config.max_wait < Config.min_wait) {
@@ -178,7 +176,6 @@ GetArguments(int argc, char *argv[], char *theDisplayName)
 int
 main(int argc, char *argv[])
 {
-    char theDisplayName[MAXDISPLAYNAME];
 
     srand(time(NULL));
     ProgramName = (argv[0] && argv[0][0]) ? argv[0] : "strayneko";
@@ -193,11 +190,11 @@ main(int argc, char *argv[])
     argc--;
     argv++;
 
-    GetArguments(argc, argv, theDisplayName);
+    GetArguments(argc, argv);
 
     XSetErrorHandler(NekoErrorHandler);
 
-    InitScreen(theDisplayName);
+    InitScreen();
 
     signal(SIGINT, CleanupHandler);
     signal(SIGTERM, CleanupHandler);

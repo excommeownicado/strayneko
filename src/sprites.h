@@ -4,7 +4,7 @@
 #include "pet.h"
 
 /* Sprite data, independent of X11. Every sprite is a pair of XBM bitmaps
- (picture and mask) of BITMAP_*WIDTH x BITMAP_HEIGHT pixels. */
+ (picture and mask) of BITMAP_WIDTH x BITMAP_HEIGHT pixels. */
 
 typedef enum {
     SPRITE_MATI2,
@@ -58,14 +58,14 @@ const SpriteData *SpriteGetData(SpriteID id);
 const SpriteData *SpriteBed(void);
 
 /* Which sprite shows a cat state at an animation tick (only the lowest
- bit of tick matters). An inva*lid state is treated as NEKO_STOP. */
+ bit of tick matters). An invalid state is treated as NEKO_STOP. */
 SpriteID SpriteForState(int state, int tick);
 
 /* The largest supported enlargement factor. */
 #define SPRITE_MAX_SCALE 8
 
 /* Returns a copy of a BITMAP_WIDTH x BITMAP_HEIGHT bitmap enlarged `scale`
- t imes in both directions: every pixel becomes a scale x scale block.*
+ times in both directions: every pixel becomes a scale x scale block.
  The result has the same XBM format, (BITMAP_WIDTH * scale) x
  (BITMAP_HEIGHT * scale) pixels, and must be released with free().
  Returns NULL if bits is NULL, scale is out of 1..SPRITE_MAX_SCALE or

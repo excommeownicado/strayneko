@@ -73,7 +73,7 @@ TestSpriteData(void)
 static void
 TestAnimation(void)
 {
-    int used[SPRITE_COUNT] = {0};
+    int used[SPRITE_COUNT] = { 0 };
 
     for (int state = 0; state < NEKO_STATE_COUNT; state++) {
         for (int tick = 0; tick < 4; tick++) {
@@ -133,19 +133,19 @@ TestScaling(void)
             if (scale == 1 &&
                 memcmp(scaled, src, (size_t)src_row_bytes * BITMAP_HEIGHT) != 0) {
                 Fail("scale 1 changed the bitmap", i);
-                }
+            }
 
-                /* every pixel of the result comes from the matching source pixel */
-                for (int y = 0; y < dst_height; y++) {
-                    for (int x = 0; x < dst_width; x++) {
-                        if (GetPixel(scaled, dst_row_bytes, x, y) !=
-                            GetPixel(src, src_row_bytes, x / scale, y / scale)) {
-                            Fail("wrong pixel in scaled bitmap", i);
-                            }
+            /* every pixel of the result comes from the matching source pixel */
+            for (int y = 0; y < dst_height; y++) {
+                for (int x = 0; x < dst_width; x++) {
+                    if (GetPixel(scaled, dst_row_bytes, x, y) !=
+                        GetPixel(src, src_row_bytes, x / scale, y / scale)) {
+                        Fail("wrong pixel in scaled bitmap", i);
                     }
                 }
+            }
 
-                free(scaled);
+            free(scaled);
         }
     }
 }

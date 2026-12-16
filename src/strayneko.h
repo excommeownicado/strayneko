@@ -25,13 +25,11 @@
 #include <time.h>
 #include <X11/extensions/Xrandr.h>
 
-#define AVAIL_KEYBUF 255
 #define DEFAULT_RAISE_WAIT 16
 
 #define DEFAULT_FOREGROUND "black"
 #define DEFAULT_BACKGROUND "white"
 
-#define MAXDISPLAYNAME (64 + 5)
 #define NOTDEFINED (-1)
 
 /* On-screen size of the cat and the bed, in pixels. */
@@ -126,7 +124,7 @@ void SetupColors(void);
 void SetupCatColors(void);
 void InitMonitors(void);
 void PlaceBedOnMonitor(void);
-void InitScreen(char *DisplayName);
+void InitScreen(void);
 void Cleanup(void);
 void CleanupHandler(int signum);
 Bool LoadBedPosition(void);
@@ -134,10 +132,9 @@ void SaveBedPosition(void);
 void DrawNeko(Cat *cat, int state, int x, int y, int tick);
 void RedrawNeko(Cat *cat);
 void UpdateWindowStacking(void);
-Bool ProcessKeyPress(XKeyEvent *theKeyEvent);
-Bool ProcessEvent(void);
+void ProcessEvent(void);
 void ProcessNeko(void);
 void Usage(void);
-void GetArguments(int argc, char *argv[], char *theDisplayName);
+void GetArguments(int argc, char *argv[]);
 
 #endif /* STRAYNEKO_H */

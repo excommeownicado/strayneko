@@ -45,7 +45,7 @@ TwoMonitors(void)
 static PetEnv
 MakeEnv(const Layout *layout, Rng *rng)
 {
-    PetEnv env = {0};
+    PetEnv env = { 0 };
     int width = 0;
     int height = 0;
 
@@ -113,7 +113,7 @@ RunAndCheck(const Layout *layout, unsigned long long seed,
     Rng rng;
     PetEnv env;
     Pet pet;
-    PetFrame prev = {0};
+    PetFrame prev = { 0 };
 
     RngSeed(&rng, seed);
     env = MakeEnv(layout, &rng);
@@ -271,8 +271,7 @@ TestTargetOutsideScreen(void)
 {
     Layout layout = OneMonitor(800, 600);
     const int targets[][2] = {
-        { 5000, 300 }, { -5000, 300 }, { 300, 5000 },
-        { 300, -5000 }, { 5000, 5000 }, { -5000, -5000 }
+        { 5000, 300 }, { -5000, 300 }, { 300, 5000 }, { 300, -5000 }, { 5000, 5000 }, { -5000, -5000 }
     };
 
     for (size_t t = 0; t < sizeof(targets) / sizeof(targets[0]); t++) {
@@ -515,7 +514,7 @@ TestBed(void)
         if (pet.going_to_bed && pet.waiting &&
             abs(pet.x - 300) <= 2 && abs(pet.y - 200) <= 2) {
             visited = 1;
-            }
+        }
     }
 
     assert(visited);
@@ -596,7 +595,7 @@ TestSharedBed(void)
                 if (pets[c].waiting &&
                     abs(pets[c].x - 300) <= 2 && abs(pets[c].y - 200) <= 2) {
                     visited[c] = 1;
-                    }
+                }
             }
         }
 

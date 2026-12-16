@@ -26,8 +26,8 @@ static int
 IsPlainPathChar(char c)
 {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
-    (c >= '0' && c <= '9') ||
-    c == '/' || c == '_' || c == '.' || c == '-' || c == '+';
+           (c >= '0' && c <= '9') ||
+           c == '/' || c == '_' || c == '.' || c == '-' || c == '+';
 }
 
 /* Characters that would need several levels of escaping in a desktop
@@ -36,7 +36,7 @@ static int
 IsForbiddenPathChar(char c)
 {
     return c == '"' || c == '`' || c == '$' || c == '\\' || c == '%' ||
-    (unsigned char)c < 0x20 || (unsigned char)c == 0x7f;
+           (unsigned char)c < 0x20 || (unsigned char)c == 0x7f;
 }
 
 int

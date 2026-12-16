@@ -186,8 +186,8 @@ ApplyResource(char *name)
     if (value != NULL &&
         !ConfigSetOption(&Config, name, value, error, sizeof(error))) {
         fprintf(stderr, "%s: X resource %s\n", ProgramName, error);
-    exit(1);
-        }
+        exit(1);
+    }
 }
 
 /* Fills in whatever the command line and the configuration file left
@@ -216,7 +216,7 @@ GetResources(void)
 
     /* Remember if the user chose fg or bg, before the defaults fill them in. */
     Config.custom_colors = Config.foreground[0] != '\0' ||
-    Config.background[0] != '\0';
+                           Config.background[0] != '\0';
 
     if (Config.foreground[0] == '\0') {
         snprintf(Config.foreground, sizeof(Config.foreground),
@@ -250,11 +250,11 @@ AllocColor(XColor *color, const char *name)
     XColor exact;
 
     if (!XAllocNamedColor(theDisplay, DefaultColormap(theDisplay, theScreen),
-        name, color, &exact)) {
+                          name, color, &exact)) {
         fprintf(stderr, "%s: Can't XAllocNamedColor(\"%s\").\n",
                 ProgramName, name);
         exit(1);
-        }
+    }
 }
 
 void
@@ -276,7 +276,7 @@ void
 SetupCatColors(void)
 {
     CoatSet list[COATS_ITEMS_MAX];
-    int shuffled[COAT_MAX] = {0};
+    int shuffled[COAT_MAX] = { 0 };
     int assigned[CAT_MAX_COUNT];
     int coat_count = CoatCount();
     int list_count;
@@ -307,7 +307,7 @@ SetupCatColors(void)
 
     /* A random order of all the coats: random cats take them in turn. */
     RngSeed(&rng, (unsigned long long)time(NULL) ^
-    ((unsigned long long)getpid() << 32));
+                      ((unsigned long long)getpid() << 32));
     for (int i = 0; i < coat_count; i++) {
         shuffled[i] = i;
     }
@@ -364,11 +364,11 @@ GetAutostartPath(void)
     static char path[PATH_MAX];
 
     if (!AutostartPath(path, sizeof(path),
-        getenv("XDG_CONFIG_HOME"), getenv("HOME"))) {
+                       getenv("XDG_CONFIG_HOME"), getenv("HOME"))) {
         return NULL;
-        }
+    }
 
-        return path;
+    return path;
 }
 
 /* Returns the exit code of the program. */
@@ -383,7 +383,8 @@ EnableAutostart(void)
 
     if (path == NULL) {
         fprintf(stderr, "%s: cannot find the autostart directory "
-        "(HOME is not set).\n", ProgramName);
+                        "(HOME is not set).\n",
+                ProgramName);
         return 1;
     }
 
@@ -397,8 +398,9 @@ EnableAutostart(void)
 
     if (!AutostartEntry(entry, sizeof(entry), program)) {
         fprintf(stderr, "%s: the path \"%s\" contains characters that cannot "
-        "be used in an autostart entry; install strayneko to "
-        "another location.\n", ProgramName, program);
+                        "be used in an autostart entry; install strayneko to "
+                        "another location.\n",
+                ProgramName, program);
         return 1;
     }
 
@@ -440,7 +442,8 @@ DisableAutostart(void)
 
     if (path == NULL) {
         fprintf(stderr, "%s: cannot find the autostart directory "
-        "(HOME is not set).\n", ProgramName);
+                        "(HOME is not set).\n",
+                ProgramName);
         return 1;
     }
 
@@ -469,7 +472,8 @@ WriteConfigFile(void)
 
     if (path == NULL) {
         fprintf(stderr, "%s: cannot find the configuration directory "
-        "(HOME is not set).\n", ProgramName);
+                        "(HOME is not set).\n",
+                ProgramName);
         return 1;
     }
 

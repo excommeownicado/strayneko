@@ -16,25 +16,25 @@
 #define ZOOMIES_SECONDS 50
 
 /* Chance, in percent, that a cat which would otherwise stay put goes to
- visit another cat ins*tead (only when there are other cats). */
+ visit another cat instead (only when there are other cats). */
 #define VISIT_PERCENT 60
 
 /* How the cats react to each other. Chances are in percent. */
-#define KNOCK_SECONDS 2             /* a game wakes the neighbours for this long */
-#define WAKE_RANGE 2                /* in sprite sizes */
-#define PLAY_PERCENT 40             /* an arriving visitor starts zoomies */
-#define JOIN_RANGE 3                /* in sprite sizes */
-#define JOIN_PERCENT 8              /* per tick, for a resting cat */
-#define JOIN_PERCENT_ASLEEP 2       /* per tick, for a sleeping cat */
-#define CHASE_PERCENT 50            /* zoomies target: next to another cat */
+#define KNOCK_SECONDS 2       /* a game wakes the neighbours for this long */
+#define WAKE_RANGE 2          /* in sprite sizes */
+#define PLAY_PERCENT 40       /* an arriving visitor starts zoomies */
+#define JOIN_RANGE 3          /* in sprite sizes */
+#define JOIN_PERCENT 8        /* per tick, for a resting cat */
+#define JOIN_PERCENT_ASLEEP 2 /* per tick, for a sleeping cat */
+#define CHASE_PERCENT 50      /* zoomies target: next to another cat */
 #define ZOOMIES_COOLDOWN_SECONDS 60
 
-#define PET_LOG(env, ...) \
-do { \
-    if ((env)->log_fn != NULL) { \
-        (env)->log_fn(__VA_ARGS__); \
-    } \
-} while (0)
+#define PET_LOG(env, ...)               \
+    do {                                \
+        if ((env)->log_fn != NULL) {    \
+            (env)->log_fn(__VA_ARGS__); \
+        }                               \
+    } while (0)
 
 /* sin(3*pi/8) and sin(pi/8): thresholds between the eight walking
  *  directions. */
@@ -273,9 +273,9 @@ PickRandomTarget(Pet *pet, const PetEnv *env)
                               env->sprite_width, env->sprite_height);
 
     pet->target_x = bounds.min_x +
-    RngRange(env->rng, bounds.max_x - bounds.min_x + 1);
+                    RngRange(env->rng, bounds.max_x - bounds.min_x + 1);
     pet->target_y = bounds.min_y +
-    RngRange(env->rng, bounds.max_y - bounds.min_y + 1);
+                    RngRange(env->rng, bounds.max_y - bounds.min_y + 1);
 
     PET_LOG(env, "PickRandomTarget: monitor=%d target=(%d,%d)\n",
             monitor, pet->target_x, pet->target_y);
@@ -334,11 +334,11 @@ PickVisitTarget(Pet *pet, const PetEnv *env)
 
     /* No room on that side (screen edge): sit on the other one. */
     if (!RectOnMonitor(env->layout, x, host->y,
-        env->sprite_width, env->sprite_height)) {
+                       env->sprite_width, env->sprite_height)) {
         x = host->x - side * env->sprite_width;
-        }
+    }
 
-        pet->target_x = x;
+    pet->target_x = x;
     pet->target_y = host->y;
     pet->visiting = 1;
 
@@ -356,7 +356,7 @@ static int
 PeerIsNear(const Pet *pet, const PetPeer *peer, const PetEnv *env, int range)
 {
     return abs(peer->x - pet->x) <= range * env->sprite_width &&
-    abs(peer->y - pet->y) <= range * env->sprite_height;
+           abs(peer->y - pet->y) <= range * env->sprite_height;
 }
 
 /* A resting cat notices the others: a visitor knocking next to a sleeping
@@ -372,20 +372,20 @@ ReactToPeers(Pet *pet, const PetEnv *env)
         if (asleep && peer->knocking &&
             PeerIsNear(pet, peer, env, WAKE_RANGE)) {
             PET_LOG(env, "ReactToPeers: woken by a visitor\n");
-        pet->next_move_time = env->now;
-        return;
-            }
+            pet->next_move_time = env->now;
+            return;
+        }
 
-            if (peer->zoomies && !pet->zoomies &&
-                env->now >= pet->zoomies_ready_time &&
-                PeerIsNear(pet, peer, env, JOIN_RANGE) &&
-                RngRange(env->rng, 100) <
+        if (peer->zoomies && !pet->zoomies &&
+            env->now >= pet->zoomies_ready_time &&
+            PeerIsNear(pet, peer, env, JOIN_RANGE) &&
+            RngRange(env->rng, 100) <
                 (asleep ? JOIN_PERCENT_ASLEEP : JOIN_PERCENT)) {
-                PET_LOG(env, "ReactToPeers: joining the zoomies\n");
+            PET_LOG(env, "ReactToPeers: joining the zoomies\n");
             StartZoomies(pet, env);
             pet->next_move_time = env->now;
             return;
-                }
+        }
     }
 }
 
@@ -398,11 +398,11 @@ ArriveAsVisitor(Pet *pet, const PetEnv *env)
     if (!pet->zoomies && env->now >= pet->zoomies_ready_time &&
         RngRange(env->rng, 100) < PLAY_PERCENT) {
         StartZoomies(pet, env);
-        }
+    }
 
-        if (pet->zoomies) {
-            pet->knock_until = env->now + KNOCK_SECONDS;
-        }
+    if (pet->zoomies) {
+        pet->knock_until = env->now + KNOCK_SECONDS;
+    }
 }
 
 /* Decides what the cat does after resting: visit the bed (if nobody is
@@ -431,18 +431,18 @@ ChooseTarget(Pet *pet, const PetEnv *env)
         } else if (r < (env->bed_enabled ? 85 : 70)) {
             PickRandomTarget(pet, env);
         } else if (env->peer_count > 0 &&
-            RngRange(env->rng, 100) < VISIT_PERCENT) {
+                   RngRange(env->rng, 100) < VISIT_PERCENT) {
             PickVisitTarget(pet, env);
-            } else {
-                pet->target_x = pet->x;
-                pet->target_y = pet->y;
-            }
+        } else {
+            pet->target_x = pet->x;
+            pet->target_y = pet->y;
+        }
     }
 
     if (!pet->zoomies && env->now >= pet->zoomies_ready_time &&
         RngRange(env->rng, 100) < 5) {
         StartZoomies(pet, env);
-        }
+    }
 
     PET_LOG(env, "ChooseTarget: target=(%d,%d) going_to_bed=%d zoomies=%d pet=(%d,%d)\n",
             pet->target_x, pet->target_y, pet->going_to_bed,
@@ -457,7 +457,7 @@ static long long
 IdleDelay(const Pet *pet, const PetEnv *env)
 {
     long long delay =
-    env->min_wait + RngRange(env->rng, env->max_wait - env->min_wait + 1);
+        env->min_wait + RngRange(env->rng, env->max_wait - env->min_wait + 1);
 
     if (pet->going_to_bed) {
         delay *= 2;
@@ -527,46 +527,46 @@ Think(Pet *pet, const PetEnv *env)
         abs(pet->target_x - pet->x) <= reach_distance &&
         abs(pet->target_y - pet->y) <= reach_distance) {
         StartWaiting(pet, env);
-    return;
-        }
+        return;
+    }
 
-        large_x = (double)(pet->target_x - pet->x);
-        large_y = (double)(pet->target_y - pet->y);
-        squared_length = large_x * large_x + large_y * large_y;
+    large_x = (double)(pet->target_x - pet->x);
+    large_y = (double)(pet->target_y - pet->y);
+    squared_length = large_x * large_x + large_y * large_y;
 
-        if (squared_length != 0.0) {
-            double length = sqrt(squared_length);
+    if (squared_length != 0.0) {
+        double length = sqrt(squared_length);
 
-            if (length <= env->speed) {
-                pet->move_dx = (int)large_x;
-                pet->move_dy = (int)large_y;
-            } else {
-                pet->move_dx = (int)((env->speed * large_x) / length);
-                pet->move_dy = (int)((env->speed * large_y) / length);
-            }
-
-            if (pet->move_dx == 0 && pet->move_dy == 0) {
-                pet->move_dx = large_x > 0 ? 1 : (large_x < 0 ? -1 : 0);
-                pet->move_dy = large_y > 0 ? 1 : (large_y < 0 ? -1 : 0);
-                if (pet->move_dx == 0 && pet->move_dy == 0) {
-                    pet->move_dx = 1;
-                }
-                PET_LOG(env, "Think: forced minimal move=(%d,%d) for vector=(%.2f,%.2f)\n",
-                        pet->move_dx, pet->move_dy, large_x, large_y);
-            }
+        if (length <= env->speed) {
+            pet->move_dx = (int)large_x;
+            pet->move_dy = (int)large_y;
         } else {
-            pet->move_dx = 0;
-            pet->move_dy = 0;
+            pet->move_dx = (int)((env->speed * large_x) / length);
+            pet->move_dy = (int)((env->speed * large_y) / length);
         }
 
-        /* A zero movement vector means the target is reached; don't get stuck. */
-        if (!pet->waiting && pet->move_dx == 0 && pet->move_dy == 0) {
-            StartWaiting(pet, env);
-            return;
+        if (pet->move_dx == 0 && pet->move_dy == 0) {
+            pet->move_dx = large_x > 0 ? 1 : (large_x < 0 ? -1 : 0);
+            pet->move_dy = large_y > 0 ? 1 : (large_y < 0 ? -1 : 0);
+            if (pet->move_dx == 0 && pet->move_dy == 0) {
+                pet->move_dx = 1;
+            }
+            PET_LOG(env, "Think: forced minimal move=(%d,%d) for vector=(%.2f,%.2f)\n",
+                    pet->move_dx, pet->move_dy, large_x, large_y);
         }
+    } else {
+        pet->move_dx = 0;
+        pet->move_dy = 0;
+    }
 
-        PET_LOG(env, "Think: vector=(%.2f,%.2f) speed=%.2f move=(%d,%d)\n",
-                large_x, large_y, env->speed, pet->move_dx, pet->move_dy);
+    /* A zero movement vector means the target is reached; don't get stuck. */
+    if (!pet->waiting && pet->move_dx == 0 && pet->move_dy == 0) {
+        StartWaiting(pet, env);
+        return;
+    }
+
+    PET_LOG(env, "Think: vector=(%.2f,%.2f) speed=%.2f move=(%d,%d)\n",
+            large_x, large_y, env->speed, pet->move_dx, pet->move_dy);
 }
 
 /* ---- state machine ---- */
@@ -576,33 +576,12 @@ Think(Pet *pet, const PetEnv *env)
 static int
 ChooseStopNextState(const Pet *pet, const PetEnv *env)
 {
-    int max_x = env->screen_width > env->sprite_width
-    ? env->screen_width - env->sprite_width
-    : 0;
-
-    int max_y = env->screen_height > env->sprite_height
-    ? env->screen_height - env->sprite_height
-    : 0;
-
     int edge_state = TargetEdgeState(pet, env);
 
     if (edge_state >= 0) {
         PET_LOG(env, "NEKO_STOP: target at monitor edge, selecting state=%d\n",
                 edge_state);
         return edge_state;
-    }
-
-    if (pet->move_dx < 0 && pet->x <= 0) {
-        return NEKO_L_TOGI;
-    }
-    if (pet->move_dx > 0 && pet->x >= max_x) {
-        return NEKO_R_TOGI;
-    }
-    if (pet->move_dy < 0 && pet->y <= 0) {
-        return NEKO_U_TOGI;
-    }
-    if (pet->move_dy > 0 && pet->y >= max_y) {
-        return NEKO_D_TOGI;
     }
 
     return NEKO_JARE;
@@ -618,6 +597,7 @@ typedef struct {
     int (*choose_next)(const Pet *pet, const PetEnv *env);
 } StateDef;
 
+/* clang-format off */
 static const StateDef StateTable[NEKO_STATE_COUNT] = {
     [NEKO_STOP]   = { NEKO_STOP_TIME,  NEKO_JARE,  ChooseStopNextState },
     [NEKO_JARE]   = { NEKO_JARE_TIME,  NEKO_KAKI,  NULL },
@@ -629,6 +609,7 @@ static const StateDef StateTable[NEKO_STATE_COUNT] = {
     [NEKO_L_TOGI] = { NEKO_TOGI_TIME,  NEKO_KAKI,  NULL },
     [NEKO_R_TOGI] = { NEKO_TOGI_TIME,  NEKO_KAKI,  NULL },
 };
+/* clang-format on */
 
 static int
 IsMovingState(int state)
@@ -667,8 +648,8 @@ UpdateState(Pet *pet, const PetEnv *env)
         if (ConstrainToMonitor(pet, env) &&
             pet->x == start_x && pet->y == start_y) {
             SetState(pet, NEKO_STOP);
-            }
-            return;
+        }
+        return;
     }
 
     /* Everything else is a resting state described by the table. */
@@ -729,8 +710,8 @@ PetStep(Pet *pet, const PetEnv *env)
     frame.x = pet->x;
     frame.y = pet->y;
     frame.tick = pet->state != NEKO_SLEEP
-    ? pet->tick_count & 1
-    : (pet->tick_count >> 2) & 1;
+                     ? pet->tick_count & 1
+                     : (pet->tick_count >> 2) & 1;
 
     Tick(pet);
     UpdateState(pet, env);

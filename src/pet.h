@@ -6,7 +6,7 @@
 #include "geometry.h"
 
 /* The cat's behaviour. This module is pure logic: it knows nothing about
- X11, has no global state *and never calls time() or rand() itself. */
+ X11, has no global state and never calls time() or rand() itself. */
 
 #define BITMAP_WIDTH 32
 #define BITMAP_HEIGHT 32
@@ -33,7 +33,7 @@
 #define NEKO_STATE_COUNT 18
 
 /* Small deterministic random number generator: the same seed always gives
- the same sequence, which *makes behaviour reproducible in tests. */
+ the same sequence, which makes behaviour reproducible in tests. */
 typedef struct {
     unsigned long long state;
 } Rng;
@@ -50,9 +50,9 @@ typedef void (*PetLogFn)(const char *format, ...);
 typedef struct {
     int x;
     int y;
-    int going_to_bed;   /* on its way to the bed, or resting there */
-    int zoomies;        /* running around */
-    int knocking;       /* a game is on: wakes sleeping neighbours */
+    int going_to_bed; /* on its way to the bed, or resting there */
+    int zoomies;      /* running around */
+    int knocking;     /* a game is on: wakes sleeping neighbours */
 } PetPeer;
 
 /* Everything the cat needs to know about the outside world for one step. */
@@ -70,7 +70,7 @@ typedef struct {
     int bed_y;
 
     /* The other cats (not this one). Must show their state at the time of
-     t he call, so* a cat that has just moved is seen where it is now.
+     the call, so a cat that has just moved is seen where it is now.
      May be NULL when peer_count is 0. */
     const PetPeer *peers;
     int peer_count;
@@ -107,8 +107,8 @@ typedef struct {
 
     int zoomies;
     time_t zoomies_end_time;
-    time_t zoomies_ready_time;   /* no new zoomies before this time */
-    time_t knock_until;          /* a visitor wakes neighbours until then */
+    time_t zoomies_ready_time; /* no new zoomies before this time */
+    time_t knock_until;        /* a visitor wakes neighbours until then */
 } Pet;
 
 /* What the renderer should draw for the current tick. */
@@ -123,7 +123,7 @@ typedef struct {
 void PetInit(Pet *pet, const PetEnv *env);
 
 /* Debug helper: starts the cat in the middle of the screen walking
- towards the given point. **/
+ towards the given point. */
 void PetForceTarget(Pet *pet, const PetEnv *env, int x, int y);
 
 /* Advances the cat by one animation tick. */

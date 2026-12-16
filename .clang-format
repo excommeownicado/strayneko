@@ -1,0 +1,16 @@
+# Run: clang-format -i src/*.c src/*.h tests/*.c
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 0
+UseTab: Never
+BreakBeforeBraces: Linux
+IndentCaseLabels: true
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AlwaysBreakAfterReturnType: AllDefinitions
+PointerAlignment: Right
+SortIncludes: Never
+AlignEscapedNewlines: Left
+ReflowComments: false
+Cpp11BracedListStyle: false

@@ -38,16 +38,14 @@ MonitorBounds GetMonitorBounds(
     const Layout *layout,
     int monitor,
     int sprite_width,
-    int sprite_height
-);
+    int sprite_height);
 
 int RectOnMonitor(
     const Layout *layout,
     int x,
     int y,
     int width,
-    int height
-);
+    int height);
 
 int FindMonitorFor(const Layout *layout, int x, int y);
 

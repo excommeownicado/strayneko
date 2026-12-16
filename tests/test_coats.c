@@ -231,7 +231,7 @@ TestGroupEntries(void)
 {
     CoatSet items[COATS_ITEMS_MAX];
     char error[256] = "";
-    int shuffled[COAT_MAX] = {0};
+    int shuffled[COAT_MAX] = { 0 };
     int count = CoatCount();
     int n;
 
@@ -255,7 +255,7 @@ TestPools(void)
 {
     CoatSet items[COATS_ITEMS_MAX];
     char error[256] = "";
-    int shuffled[COAT_MAX] = {0};
+    int shuffled[COAT_MAX] = { 0 };
     int count = CoatCount();
     int n;
 
@@ -316,7 +316,7 @@ TestPools(void)
 static void
 TestAssign(void)
 {
-    int shuffled[COAT_MAX] = {0};
+    int shuffled[COAT_MAX] = { 0 };
     int result[COAT_MAX + 1];
     int count = CoatCount();
 
@@ -393,7 +393,7 @@ TestOverlappingEntries(void)
     CoatSet items[COATS_ITEMS_MAX];
     CoatSet list[2];
     char error[256] = "";
-    int shuffled[COAT_MAX] = {0};
+    int shuffled[COAT_MAX] = { 0 };
     int result[2];
     int count = CoatCount();
     int n;

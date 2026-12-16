@@ -7,6 +7,21 @@ All notable changes to this project are documented here.
 ### Added
 
 * Names in `--coats` can be joined with `+` into a pool (`natural+pinks`): a cat gets a random coat from the whole pool.
+* Added a `.clang-format` file; the code is now formatted with it.
+
+### Fixed
+
+* Fixed a random cat taking the coat of a cat with a fixed coat that comes later in the list (for example `coats = random, white` could give two white cats).
+* Fixed cats freezing or oversleeping after the system clock was changed: the cats now use a monotonic clock.
+* Fixed the "Can't open display" message, which showed an empty display name.
+* Fixed `strayneko-uninstall` not finding the files of a system-wide installation when run without root: it now uses the prefix it was installed to.
+* Fixed comments in the headers that were damaged by stray characters.
+
+### Changed
+
+* The release workflow now builds with tests and runs them before publishing.
+* Removed unused keyboard handling and other dead code.
+* README and the credits were brought up to date (the credits no longer mention the BSD Daemon, which is not part of the project).
 
 ## [1.2.0]
 
