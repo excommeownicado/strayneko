@@ -157,6 +157,10 @@ TestCoats(void)
     assert(!Accepts("coats", "blak"));
     assert(!Accepts("coats", "black,,gray"));
     assert(!Accepts("coats", "black,"));
+    assert(Accepts("coats", "natural+pinks"));
+    assert(Accepts("coats", "black, blues + greens"));
+    assert(!Accepts("coats", "natural+"));
+    assert(!Accepts("coats", "+natural"));
 
     memset(longest, 'a', sizeof(longest));
     longest[COATS_LIST_MAX] = '\0';

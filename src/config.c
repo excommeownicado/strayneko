@@ -275,7 +275,7 @@ SetupColors(void)
 void
 SetupCatColors(void)
 {
-    int list[COATS_ITEMS_MAX];
+    CoatSet list[COATS_ITEMS_MAX];
     int shuffled[COAT_MAX] = {0};
     int assigned[CAT_MAX_COUNT];
     int coat_count = CoatCount();

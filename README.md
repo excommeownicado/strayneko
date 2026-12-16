@@ -150,6 +150,8 @@ By default a single cat is white, the classic look; with several cats every cat 
 
 `coats` also accepts groups: natural, fantasy, mono, warm, pinks, purples, blues, greens, pastel. A group stands for a random coat of that group, for example `coats = natural` or `coats = black, blues`.
 
+Names can be joined with `+` into one pool: a cat then gets a random coat from the whole pool, and a coat that belongs to several of the groups is counted once. For example `coats = natural+pinks` gives every cat a random natural or pink coat, and `coats = black, blues+greens` makes the first cat black and the second one blue or green.
+
 Names are the command-line options without the leading dashes. Switches take
 `true` or `false`. Command-line options override the file; use `--no-bed` to
 turn off a switch that the file enables.

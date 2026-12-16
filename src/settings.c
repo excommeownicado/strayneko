@@ -121,7 +121,7 @@ SetCoats(char *destination, const char *value, const char *name,
          char *error, size_t error_size)
 {
     size_t length = strlen(value);
-    int items[COATS_ITEMS_MAX];
+    CoatSet items[COATS_ITEMS_MAX];
     char message[256];
     char problem[80];
 
@@ -360,6 +360,11 @@ WriteCoatList(FILE *stream)
             i + 1 < CoatGroupCount() ? ", " : "\n") < 0) {
             return 0;
             }
+    }
+    
+    if (fputs("# Join names with \"+\" to give a cat a random coat from a pool: "
+              "natural+pinks, or black+blues\n", stream) == EOF) {
+        return 0;
     }
 
     return 1;

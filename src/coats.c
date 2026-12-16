@@ -106,26 +106,50 @@ TokenIs(const char *start, size_t length, const char *name)
     return 1;
 }
 
-/* Finds a coat (or "random") by name. Returns 1 and sets *index if found. */
-static int
-Lookup(const char *start, size_t length, int *index)
+_Static_assert(COAT_MAX <= 32, "a CoatSet holds at most 32 coats");
+
+/* The set of every coat. */
+static CoatSet
+AllCoats(void)
+{
+    int count = CoatCount();
+
+    return count >= 32 ? ~(CoatSet)0 : ((CoatSet)1 << count) - 1;
+}
+
+/* The set of the coats of a group. */
+static CoatSet
+GroupCoats(int group)
+{
+    CoatSet set = 0;
+
+    for (int i = 0; i < CoatCount(); i++) {
+        if ((Coats[i].groups >> group) & 1u) {
+            set |= (CoatSet)1 << i;
+        }
+    }
+
+    return set;
+}
+
+/* What a name stands for: a coat, a group or "random" (every coat).
+ *  Returns the empty set if there is no such name. */
+static CoatSet
+Lookup(const char *start, size_t length)
 {
     if (TokenIs(start, length, "random")) {
-        *index = COAT_RANDOM;
-        return 1;
+        return AllCoats();
     }
 
     for (int i = 0; i < CoatCount(); i++) {
         if (TokenIs(start, length, Coats[i].name)) {
-            *index = i;
-            return 1;
+            return (CoatSet)1 << i;
         }
     }
 
     for (int g = 0; g < COAT_GROUP_COUNT; g++) {
         if (TokenIs(start, length, GroupNames[g])) {
-            *index = COAT_GROUP_ENTRY(g);
-            return 1;
+            return GroupCoats(g);
         }
     }
 
@@ -152,8 +176,60 @@ UnknownCoat(char *error, size_t error_size, const char *start, size_t length)
              (int)length, start);
 }
 
+/* Cuts spaces and tabs off both ends of [*start, *end). */
+static void
+Trim(const char **start, const char **end)
+{
+    while (*start < *end && (**start == ' ' || **start == '\t')) {
+        (*start)++;
+    }
+    while (*end > *start && ((*end)[-1] == ' ' || (*end)[-1] == '\t')) {
+        (*end)--;
+    }
+}
+
+/* Parses one entry, [start, end): names joined with "+". Returns 1 and
+ *  sets *set to their union, or returns 0 and writes a message. */
+static int
+ParseEntry(const char *start, const char *end, CoatSet *set,
+           char *error, size_t error_size)
+{
+    CoatSet pool = 0;
+
+    for (;;) {
+        const char *plus = memchr(start, '+', (size_t)(end - start));
+        const char *token = start;
+        const char *token_end = plus != NULL ? plus : end;
+        CoatSet found;
+
+        Trim(&token, &token_end);
+
+        if (token_end == token) {
+            SetError(error, error_size, "empty name in the list of coats");
+            return 0;
+        }
+
+        found = Lookup(token, (size_t)(token_end - token));
+        if (found == 0) {
+            UnknownCoat(error, error_size, token, (size_t)(token_end - token));
+            return 0;
+        }
+
+        pool |= found;
+
+        if (plus == NULL) {
+            break;
+        }
+        start = plus + 1;
+    }
+
+    *set = pool;
+
+    return 1;
+}
+
 int
-CoatsParse(const char *list, int *result, int max,
+CoatsParse(const char *list, CoatSet *result, int max,
            char *error, size_t error_size)
 {
     const char *p = list;
@@ -161,30 +237,16 @@ CoatsParse(const char *list, int *result, int max,
 
     /* An empty list is the default: a random coat for every cat. */
     if (list[0] == '\0') {
-        result[0] = COAT_RANDOM;
+        result[0] = AllCoats();
         return 1;
     }
 
     for (;;) {
         const char *comma = strchr(p, ',');
-        const char *start = p;
         const char *end = comma != NULL ? comma : p + strlen(p);
-        int index;
+        CoatSet set;
 
-        while (start < end && (*start == ' ' || *start == '\t')) {
-            start++;
-        }
-        while (end > start && (end[-1] == ' ' || end[-1] == '\t')) {
-            end--;
-        }
-
-        if (end == start) {
-            SetError(error, error_size, "empty name in the list of coats");
-            return -1;
-        }
-
-        if (!Lookup(start, (size_t)(end - start), &index)) {
-            UnknownCoat(error, error_size, start, (size_t)(end - start));
+        if (!ParseEntry(p, end, &set, error, error_size)) {
             return -1;
         }
 
@@ -192,7 +254,7 @@ CoatsParse(const char *list, int *result, int max,
             SetError(error, error_size, "too many coats in the list");
             return -1;
         }
-        result[count++] = index;
+        result[count++] = set;
 
         if (comma == NULL) {
             break;
@@ -203,60 +265,64 @@ CoatsParse(const char *list, int *result, int max,
     return count;
 }
 
-/* Does the entry (COAT_RANDOM or a group) include this coat? */
+/* An entry that holds exactly one coat. */
 static int
-EntryHasCoat(int entry, int coat)
+IsSingleCoat(CoatSet set)
 {
-    if (!COAT_ENTRY_IS_GROUP(entry)) {
-        return 1;
-    }
-
-    return (Coats[coat].groups >> COAT_ENTRY_GROUP(entry)) & 1u;
+    return set != 0 && (set & (set - 1)) == 0;
 }
 
-/* The first coat of `shuffled` that the entry includes and that is not
+/* The index of the only coat of such an entry. */
+static int
+SingleCoat(CoatSet set)
+{
+    int index = 0;
+
+    while (((set >> index) & 1u) == 0) {
+        index++;
+    }
+
+    return index;
+}
+
+/* The first coat of `shuffled` that the pool includes and that is not
  *  taken yet. When all of them are taken, they become free again. */
 static int
-TakeFromShuffled(int entry, const int *shuffled, uint32_t *taken)
+TakeFromShuffled(CoatSet pool, const int *shuffled, CoatSet *taken)
 {
     int count = CoatCount();
 
     for (int pass = 0; pass < 2; pass++) {
         for (int i = 0; i < count; i++) {
-            uint32_t bit = (uint32_t)1 << shuffled[i];
+            CoatSet bit = (CoatSet)1 << shuffled[i];
 
-            if (EntryHasCoat(entry, shuffled[i]) && !(*taken & bit)) {
+            if ((pool & bit) && !(*taken & bit)) {
                 *taken |= bit;
                 return shuffled[i];
             }
         }
 
-        for (int i = 0; i < count; i++) {
-            if (EntryHasCoat(entry, shuffled[i])) {
-                *taken &= ~((uint32_t)1 << shuffled[i]);
-            }
-        }
+        *taken &= ~pool;
     }
 
     return shuffled[0];
 }
 
 void
-CoatsAssign(const int *list, int list_count, int cats,
+CoatsAssign(const CoatSet *list, int list_count, int cats,
             const int *shuffled, int *result)
 {
-    uint32_t taken = 0;
+    CoatSet taken = 0;
 
     for (int i = 0; i < cats; i++) {
-        int entry = list[i % list_count];
+        CoatSet set = list[i % list_count];
 
-        if (entry < 0) {
-            entry = TakeFromShuffled(entry, shuffled, &taken);
-        } else {
+        if (IsSingleCoat(set)) {
             /* A fixed coat is not handed out again to a random cat. */
-            taken |= (uint32_t)1 << entry;
+            taken |= set;
+            result[i] = SingleCoat(set);
+        } else {
+            result[i] = TakeFromShuffled(set, shuffled, &taken);
         }
-
-        result[i] = entry;
     }
 }
