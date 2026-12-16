@@ -372,6 +372,19 @@ TestAssign(void)
         assert(result[0] == Index("white"));
         assert(result[1] != Index("white"));
     }
+
+    /* a fixed coat later in the list is not taken by an earlier random cat */
+    {
+        CoatSet list[] = { AllCoats(), Bit("white") };
+
+        for (int i = 0; i < count; i++) {
+            shuffled[i] = i;
+        }
+
+        CoatsAssign(list, 2, 2, shuffled, result);
+        assert(result[0] != Index("white"));
+        assert(result[1] == Index("white"));
+    }
 }
 
 static void

@@ -254,12 +254,11 @@ InitScreen(char *DisplayName)
     int event_base, error_base;
 
     if ((theDisplay = XOpenDisplay(DisplayName)) == NULL) {
-        fprintf(stderr, "%s: Can't open display", ProgramName);
-        if (DisplayName != NULL) {
-            fprintf(stderr, " %s.\n", DisplayName);
-        } else {
-            fprintf(stderr, ".\n");
-        }
+        const char *name = (DisplayName != NULL && DisplayName[0] != '\0')
+        ? DisplayName : getenv("DISPLAY");
+
+        fprintf(stderr, "%s: Can't open display %s.\n", ProgramName,
+                name != NULL ? name : "(DISPLAY is not set)");
         exit(1);
     }
 

@@ -314,12 +314,20 @@ CoatsAssign(const CoatSet *list, int list_count, int cats,
 {
     CoatSet taken = 0;
 
+    /* First reserve every fixed coat, wherever it is in the list, so that
+     * a random cat can never take the coat of a cat that comes later. */
     for (int i = 0; i < cats; i++) {
         CoatSet set = list[i % list_count];
 
         if (IsSingleCoat(set)) {
-            /* A fixed coat is not handed out again to a random cat. */
             taken |= set;
+        }
+    }
+
+    for (int i = 0; i < cats; i++) {
+        CoatSet set = list[i % list_count];
+
+        if (IsSingleCoat(set)) {
             result[i] = SingleCoat(set);
         } else {
             result[i] = TakeFromShuffled(set, shuffled, &taken);

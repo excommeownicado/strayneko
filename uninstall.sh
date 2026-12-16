@@ -54,6 +54,12 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ $PREFIX_SET == false && "$(basename "$SCRIPT_DIR")" == bin ]]; then
+  PREFIX="$(dirname "$SCRIPT_DIR")"
+  PREFIX_SET=true
+fi
+
 if [[ $EUID -ne 0 && $PREFIX == "/usr" && $PREFIX_SET == false ]]; then
   PREFIX="$HOME/.local"
 elif [[ $EUID -ne 0 && $PREFIX == "/usr" ]]; then

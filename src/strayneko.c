@@ -134,7 +134,7 @@ MakePetEnv(Rng *rng)
     env.min_wait = Config.min_wait;
     env.max_wait = Config.max_wait;
 
-    env.now = time(NULL);
+    env.now = (time_t)(NowUs() / 1000000);
     env.rng = rng;
 
     #ifdef ENABLE_DEBUG
