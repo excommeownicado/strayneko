@@ -260,17 +260,11 @@ ConstrainToMonitor(Pet *pet, const PetEnv *env)
 /* ---- choosing where to go ---- */
 
 static void
-PickRandomTarget(Pet *pet, const PetEnv *env)
+PickTargetOnMonitor(Pet *pet, const PetEnv *env, int monitor)
 {
-    int monitor = ConfinedMonitor(env->layout);
-    MonitorBounds bounds;
-
-    if (monitor < 0) {
-        monitor = RngRange(env->rng, env->layout->count);
-    }
-
-    bounds = GetMonitorBounds(env->layout, monitor,
-                              env->sprite_width, env->sprite_height);
+    MonitorBounds bounds = GetMonitorBounds(env->layout, monitor,
+                                            env->sprite_width,
+                                            env->sprite_height);
 
     pet->target_x = bounds.min_x +
                     RngRange(env->rng, bounds.max_x - bounds.min_x + 1);
@@ -279,6 +273,51 @@ PickRandomTarget(Pet *pet, const PetEnv *env)
 
     PET_LOG(env, "PickRandomTarget: monitor=%d target=(%d,%d)\n",
             monitor, pet->target_x, pet->target_y);
+}
+
+static void
+PickRandomTarget(Pet *pet, const PetEnv *env)
+{
+    int monitor = ConfinedMonitor(env->layout);
+
+    if (monitor < 0) {
+        monitor = RngRange(env->rng, env->layout->count);
+    }
+
+    PickTargetOnMonitor(pet, env, monitor);
+}
+
+/* When the cat may roam over several monitors, it must not walk through
+ * the empty areas between them (monitors of different sizes, gaps). If the
+ * straight way to the target is not covered by monitors, the cat goes to a
+ * random spot of its own monitor instead, which is always reachable. */
+static void
+AvoidEmptyZones(Pet *pet, const PetEnv *env)
+{
+    int monitor;
+
+    if (ConfinedMonitor(env->layout) >= 0 ||
+        PathClear(env->layout, pet->x, pet->y, pet->target_x, pet->target_y,
+                  env->sprite_width, env->sprite_height)) {
+        return;
+    }
+
+    monitor = FindMonitorFor(env->layout, pet->x, pet->y);
+    if (monitor < 0) {
+        monitor = FindMonitorFor(env->layout,
+                                 pet->x + env->sprite_width / 2,
+                                 pet->y + env->sprite_height / 2);
+    }
+    if (monitor < 0) {
+        monitor = 0;
+    }
+
+    PET_LOG(env, "AvoidEmptyZones: no way to (%d,%d), staying on monitor %d\n",
+            pet->target_x, pet->target_y, monitor);
+
+    PickTargetOnMonitor(pet, env, monitor);
+    pet->going_to_bed = 0;
+    pet->visiting = 0;
 }
 
 static void
@@ -449,6 +488,7 @@ ChooseTarget(Pet *pet, const PetEnv *env)
             pet->zoomies, pet->x, pet->y);
 
     ClampTarget(pet, env);
+    AvoidEmptyZones(pet, env);
 }
 
 /* ---- thinking: target and movement vector ---- */
@@ -576,12 +616,33 @@ Think(Pet *pet, const PetEnv *env)
 static int
 ChooseStopNextState(const Pet *pet, const PetEnv *env)
 {
+    int max_x = env->screen_width > env->sprite_width
+                    ? env->screen_width - env->sprite_width
+                    : 0;
+
+    int max_y = env->screen_height > env->sprite_height
+                    ? env->screen_height - env->sprite_height
+                    : 0;
+
     int edge_state = TargetEdgeState(pet, env);
 
     if (edge_state >= 0) {
         PET_LOG(env, "NEKO_STOP: target at monitor edge, selecting state=%d\n",
                 edge_state);
         return edge_state;
+    }
+
+    if (pet->move_dx < 0 && pet->x <= 0) {
+        return NEKO_L_TOGI;
+    }
+    if (pet->move_dx > 0 && pet->x >= max_x) {
+        return NEKO_R_TOGI;
+    }
+    if (pet->move_dy < 0 && pet->y <= 0) {
+        return NEKO_U_TOGI;
+    }
+    if (pet->move_dy > 0 && pet->y >= max_y) {
+        return NEKO_D_TOGI;
     }
 
     return NEKO_JARE;
@@ -597,19 +658,17 @@ typedef struct {
     int (*choose_next)(const Pet *pet, const PetEnv *env);
 } StateDef;
 
-/* clang-format off */
 static const StateDef StateTable[NEKO_STATE_COUNT] = {
-    [NEKO_STOP]   = { NEKO_STOP_TIME,  NEKO_JARE,  ChooseStopNextState },
-    [NEKO_JARE]   = { NEKO_JARE_TIME,  NEKO_KAKI,  NULL },
-    [NEKO_KAKI]   = { NEKO_KAKI_TIME,  NEKO_AKUBI, NULL },
-    [NEKO_AKUBI]  = { NEKO_AKUBI_TIME, NEKO_SLEEP, NULL },
-    [NEKO_SLEEP]  = { 0,               NEKO_SLEEP, NULL },
-    [NEKO_U_TOGI] = { NEKO_TOGI_TIME,  NEKO_KAKI,  NULL },
-    [NEKO_D_TOGI] = { NEKO_TOGI_TIME,  NEKO_KAKI,  NULL },
-    [NEKO_L_TOGI] = { NEKO_TOGI_TIME,  NEKO_KAKI,  NULL },
-    [NEKO_R_TOGI] = { NEKO_TOGI_TIME,  NEKO_KAKI,  NULL },
+    [NEKO_STOP] = { NEKO_STOP_TIME, NEKO_JARE, ChooseStopNextState },
+    [NEKO_JARE] = { NEKO_JARE_TIME, NEKO_KAKI, NULL },
+    [NEKO_KAKI] = { NEKO_KAKI_TIME, NEKO_AKUBI, NULL },
+    [NEKO_AKUBI] = { NEKO_AKUBI_TIME, NEKO_SLEEP, NULL },
+    [NEKO_SLEEP] = { 0, NEKO_SLEEP, NULL },
+    [NEKO_U_TOGI] = { NEKO_TOGI_TIME, NEKO_KAKI, NULL },
+    [NEKO_D_TOGI] = { NEKO_TOGI_TIME, NEKO_KAKI, NULL },
+    [NEKO_L_TOGI] = { NEKO_TOGI_TIME, NEKO_KAKI, NULL },
+    [NEKO_R_TOGI] = { NEKO_TOGI_TIME, NEKO_KAKI, NULL },
 };
-/* clang-format on */
 
 static int
 IsMovingState(int state)
@@ -647,6 +706,15 @@ UpdateState(Pet *pet, const PetEnv *env)
         UpdateDirection(pet);
         if (ConstrainToMonitor(pet, env) &&
             pet->x == start_x && pet->y == start_y) {
+            SetState(pet, NEKO_STOP);
+        } else if (ConfinedMonitor(env->layout) < 0 &&
+                   !RectCovered(env->layout, pet->x, pet->y,
+                                env->sprite_width, env->sprite_height)) {
+            /* Never step onto an empty area: stand still where we are. */
+            pet->x = start_x;
+            pet->y = start_y;
+            pet->target_x = start_x;
+            pet->target_y = start_y;
             SetState(pet, NEKO_STOP);
         }
         return;

@@ -16,6 +16,7 @@ All notable changes to this project are documented here.
 * Fixed the "Can't open display" message, which showed an empty display name.
 * Fixed `strayneko-uninstall` not finding the files of a system-wide installation when run without root: it now uses the prefix it was installed to.
 * Fixed comments in the headers that were damaged by stray characters.
+* Fixed the cat walking through the empty areas between monitors of different sizes (or with a gap between them): it now only walks where there is screen.
 
 ### Changed
 

@@ -266,6 +266,81 @@ TestStaysOnScreen(void)
                 (Box){ 0, 800 - BITMAP_WIDTH, 0, 600 - BITMAP_HEIGHT });
 }
 
+/* Runs the cat on a layout with empty areas and checks that every frame
+ * is completely on a screen. Returns a bit mask of the monitors the cat
+ * visited (bit 0: the first one, bit 1: the second one). */
+static int
+RunOverMonitors(const Layout *layout, unsigned long long seed)
+{
+    Rng rng;
+    PetEnv env;
+    Pet pet;
+    int visited = 0;
+
+    RngSeed(&rng, seed);
+    env = MakeEnv(layout, &rng);
+    env.min_wait = 0;
+    env.max_wait = 1;
+    PetInit(&pet, &env);
+
+    for (int i = 0; i < LONG_RUN; i++) {
+        PetFrame frame;
+        int monitor;
+
+        env.now = TimeAtStep(i);
+        frame = PetStep(&pet, &env);
+
+        assert(RectCovered(layout, frame.x, frame.y,
+                           BITMAP_WIDTH, BITMAP_HEIGHT));
+
+        monitor = FindMonitorFor(layout, frame.x, frame.y);
+        if (monitor >= 0) {
+            visited |= 1 << monitor;
+        }
+    }
+
+    return visited;
+}
+
+static void
+TestEmptyZones(void)
+{
+    Layout lower = { .count = 2, .restrict_monitor = -1 };
+    Layout gap = { .count = 2, .restrict_monitor = -1 };
+    Layout corner = { .count = 2, .restrict_monitor = -1 };
+    int crossed = 0;
+
+    /* a lower monitor next to a higher one: the cat may walk from one to
+     * the other, but not over the strip beside the lower one */
+    lower.monitors[0] = (MonitorRect){ 0, 0, 800, 600 };
+    lower.monitors[1] = (MonitorRect){ 800, 0, 600, 400 };
+
+    for (unsigned long long seed = 1; seed <= 8; seed++) {
+        if (RunOverMonitors(&lower, seed) == 3) {
+            crossed = 1;
+        }
+    }
+    assert(crossed);
+
+    /* a gap: there is no way across, so the cat stays on its monitor */
+    gap.monitors[0] = (MonitorRect){ 0, 0, 800, 600 };
+    gap.monitors[1] = (MonitorRect){ 900, 0, 800, 600 };
+
+    for (unsigned long long seed = 1; seed <= 8; seed++) {
+        int visited = RunOverMonitors(&gap, seed);
+
+        assert(visited == 1 || visited == 2);
+    }
+
+    /* monitors that only touch at a corner */
+    corner.monitors[0] = (MonitorRect){ 0, 0, 800, 600 };
+    corner.monitors[1] = (MonitorRect){ 800, 600, 800, 600 };
+
+    for (unsigned long long seed = 1; seed <= 8; seed++) {
+        RunOverMonitors(&corner, seed);
+    }
+}
+
 static void
 TestTargetOutsideScreen(void)
 {
@@ -841,6 +916,7 @@ main(void)
     TestRng();
     TestInit();
     TestStaysOnScreen();
+    TestEmptyZones();
     TestTargetOutsideScreen();
     TestScaledSprite();
     TestDeterminism();

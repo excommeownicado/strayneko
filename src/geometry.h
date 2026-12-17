@@ -49,4 +49,22 @@ int RectOnMonitor(
 
 int FindMonitorFor(const Layout *layout, int x, int y);
 
+/* Like RectOnMonitor, but when the cat may roam freely the rectangle may
+   also lie across the border of touching monitors: it only has to be
+   completely covered by the monitors together. Empty areas (a gap between
+   monitors, the strip beside a lower monitor) are not covered. */
+int RectCovered(const Layout *layout, int x, int y, int width, int height);
+
+/* 1 if a sprite of the given size, moved in a straight line from (x0, y0)
+   to (x1, y1), is covered by the monitors (see RectCovered) at every point
+   of the way. */
+int PathClear(
+    const Layout *layout,
+    int x0,
+    int y0,
+    int x1,
+    int y1,
+    int width,
+    int height);
+
 #endif /* STRAYNEKO_GEOMETRY_H */
