@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## Unreleased
 
+## [1.2.1]
+
 ### Added
 
 * Names in `--coats` can be joined with `+` into a pool (`natural+pinks`): a cat gets a random coat from the whole pool.
